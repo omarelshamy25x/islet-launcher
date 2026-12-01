@@ -213,7 +213,7 @@ pub async fn install_update(app: AppHandle, state: State<'_, LauncherState>) -> 
         #[cfg(target_os = "macos")]
         {
             if file.extension().is_some_and(|ext| ext == "dmg") {
-                let mut helper = crate::self_update::prepare(&file, &services.paths.cache).await.map_err(&failed)?;
+                let mut helper = crate::self_update::prepare(&file, &services.paths.cache).await.map_err(failed)?;
                 if services.activity() != islet::services::Activity::Idle { return Err(fail(AppError::new("update", pick("请先结束游戏和后台任务再安装更新。", "Finish games and background tasks before installing.")))); }
                 helper.spawn().map_err(|e| failed(e.to_string()))?;
                 crate::quit(&app);
@@ -223,7 +223,7 @@ pub async fn install_update(app: AppHandle, state: State<'_, LauncherState>) -> 
         #[cfg(target_os = "linux")]
         {
             if file.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("appimage")) && std::env::var_os("APPIMAGE").is_some() {
-                let mut helper = crate::self_update::prepare_appimage(&file).map_err(&failed)?;
+                let mut helper = crate::self_update::prepare_appimage(&file).map_err(failed)?;
                 helper.spawn().map_err(|e| failed(e.to_string()))?;
                 crate::quit(&app);
                 return Ok(String::new());

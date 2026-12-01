@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { paintGrid } from "../lib/pixel";
-import { BRAND, Celestial, Clouds, PixelSvg, PX } from "./Pixel";
+import { INTRO_TOP_TILE, Celestial, Clouds, PixelSvg, PX } from "./Pixel";
 
 // The intro, in milliseconds from the first frame the window shows: nine
 // blocks fall into an island, a sun steps up behind it and a tree grows,
@@ -131,7 +131,7 @@ export function Intro({ onDone }: { onDone(): void }) {
           </div>
           {ISLAND.map((block) => (
             <div key={`${block.col}-${block.row}`} className={`intro-block${block.row === 0 ? " grass" : ""}`} style={{ left: block.col * B, top: block.row * B, ...at(block.at) }}>
-              <PixelSvg art={block.row === 0 ? BRAND : DIRT} unit={U} />
+              <PixelSvg art={block.row === 0 ? INTRO_TOP_TILE : DIRT} unit={U} />
               <i className="intro-dust left" />
               <i className="intro-dust high" />
               <i className="intro-dust right" />

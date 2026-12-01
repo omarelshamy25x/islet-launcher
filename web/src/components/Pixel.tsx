@@ -140,18 +140,61 @@ export function Celestial({ night, unit = PX }: { night: boolean; unit?: number 
   return <PixelSvg art={night ? MOON : SUN} unit={unit} />;
 }
 
-/** The grass block, 8×8: the launcher's mark and the intro's building block. */
-export const BRAND = paintGrid(
+/** Grass tile for the intro animation's building blocks. */
+export const INTRO_TOP_TILE = paintGrid(
   ["ghgggghg", "gggGgggg", "GdgGdGgd", "dddGdddd", "dDdddeDd", "ddedDddd", "dDdddddD", "dddeddDd"],
   { g: "g", h: "g3", G: "g2", d: "d", D: "d2", e: "d3" },
 );
 
-/** A grass block: the launcher's mark. Its size snaps to whole PX pixels. */
+const ISLET_MARK_ROWS = [
+  ".KKKKKKKKKK.",
+  "KKKKKKKSSKKK",
+  "KKKhKKKTTKKK",
+  "KKPhhKKrKKKK",
+  "KpPPhKrTrKKK",
+  "ppPPPhCWWKKK",
+  "KKwwKKCWWKKK",
+  "khgggggggggk",
+  "gGGggggGGggg",
+  "bnnnnnnnnnnb",
+  "bbcbbbRRbbbb",
+  ".aaaaccaaaa.",
+];
+
+const ISLET_MARK_PALETTE: Record<string, string> = {
+  K: "#17321f",
+  k: "#1e4027",
+  S: "#efc63f",
+  T: "#f7dc6a",
+  R: "#d8b44c",
+  p: "#2b6334",
+  P: "#4a8e3d",
+  g: "#7fb238",
+  G: "#5c8c2a",
+  h: "#9ccb52",
+  w: "#6e472b",
+  n: "#e2c47d",
+  W: "#eef2e6",
+  C: "#c5d0bc",
+  r: "#c9583c",
+  a: "#1a4d5c",
+  b: "#276b7e",
+  c: "#59adc0",
+};
+
+const ISLET_MARK_PATHS = Object.entries(ISLET_MARK_PALETTE).map(([ch, fill]) => [
+  fill,
+  gridPath(ISLET_MARK_ROWS.map((row) => row.replace(/./g, (c) => (c === ch ? "#" : ".")))),
+]);
+
+/** Islet's pine-and-lighthouse island mark, snapped to whole pixels. */
 export function BrandMark({ size = 32 }: { size?: number }) {
-  const unit = snap(size, 8);
+  const px = Math.max(24, Math.round(size / 4) * 4);
   return (
-    <span className="brand-mark" style={{ width: unit * 8, height: unit * 8 }}>
-      <PixelSvg art={BRAND} unit={unit} />
+    <span className="brand-mark" style={{ width: px, height: px }}>
+      <svg className="pixel" width={px} height={px} viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden>
+        {ISLET_MARK_PATHS.map(([fill, d]) => d && <path key={fill} fill={fill} d={d} />)}
+      </svg>
     </span>
   );
 }

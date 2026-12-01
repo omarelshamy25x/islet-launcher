@@ -424,33 +424,6 @@ function RoomView({ status, onNodes }: { status: P2pStatus; onNodes: () => void 
           )}
         </motion.p>
       )}
-      {host && account?.provider === "microsoft" && (
-        <motion.p className="room-hint" variants={item}>
-          <Icon name="shield" />
-          {t(
-            "好友用外置或离线账号若提示「无效的会话」，可安装 CustomLAN 模组或改用「开服」建服。",
-            "If friends on third-party or offline accounts see \"Invalid session\", install CustomLAN or host via the Server page.",
-          )}
-        </motion.p>
-      )}
-      {host && account && account.provider !== "microsoft" && (
-        <motion.p className="room-hint" variants={item}>
-          <Icon name="shield" />
-          {t(
-            "用外置或离线账号开房间时，若好友进服提示「无效的会话」，可安装 CustomLAN 模组或改用「开服」并关闭正版验证。",
-            "When hosting with a third-party or offline account, if friends see \"Invalid session\", install CustomLAN or host via the Server page with online mode off.",
-          )}
-        </motion.p>
-      )}
-      {!host && account && account.provider !== "microsoft" && (
-        <motion.p className="room-hint" variants={item}>
-          <Icon name="shield" />
-          {t(
-            "若进服提示「无效的会话」，请让房主安装 CustomLAN 模组关闭局域网正版验证。",
-            "If you see \"Invalid session\", ask the host to install CustomLAN to disable LAN verification.",
-          )}
-        </motion.p>
-      )}
       <motion.div className="room-grid" variants={item}>
         <section>
           <SectionTitle>{t("网络健康度诊断", "Network health")}</SectionTitle>

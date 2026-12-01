@@ -93,20 +93,10 @@ describe("Launch -> offline fallback & crash diagnosis end-to-end UI flow", () =
           skinUrl: null,
           createdAt: 0,
         },
-        {
-          id: "yggdrasil:demo:1",
-          provider: "yggdrasil",
-          username: "ThirdPartySteve",
-          uuid: "00000000-0000-0000-0000-000000000002",
-          xuid: null,
-          ownership: null,
-          skinUrl: null,
-          createdAt: 0,
-        },
       ],
       settings: {
         ...useStore.getState().settings,
-        activeAccountId: "yggdrasil:demo:1",
+        activeAccountId: "microsoft:owner-1",
         activeInstanceId: "world-e2e",
       },
     });

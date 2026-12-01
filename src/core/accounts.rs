@@ -10,10 +10,6 @@ use crate::core::util::{atomic_write, read_json_or_default};
 #[serde(rename_all = "camelCase")]
 pub enum AccountProvider {
     Microsoft,
-    Offline,
-    /// A third-party Yggdrasil server (LittleSkin and others), played
-    /// through authlib-injector.
-    Yggdrasil,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -31,11 +27,6 @@ pub struct Account {
     #[serde(default)]
     pub skin_slim: bool,
     pub created_at: i64,
-    /// Third-party accounts: the server's API root and its display name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub server: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub server_name: Option<String>,
 }
 
 impl Account {
@@ -44,7 +35,7 @@ impl Account {
     }
 }
 
-/// Non-Microsoft accounts need a Microsoft account that owns the game first.
+/// Gameplay requires a Microsoft account that owns Minecraft: Java Edition.
 pub fn owner_required() -> AppError {
     AppError::new(
         "owner_required",
@@ -61,6 +52,12 @@ pub struct AccountFile {
     pub accounts: Vec<Account>,
 }
 
+#[derive(Debug, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+struct RawAccountFile {
+    accounts: Vec<serde_json::Value>,
+}
+
 pub struct AccountStore {
     path: PathBuf,
     accounts: RwLock<Vec<Account>>,
@@ -68,12 +65,17 @@ pub struct AccountStore {
 
 impl AccountStore {
     pub fn load(path: PathBuf) -> AppResult<Self> {
-        let mut file: AccountFile = read_json_or_default(&path)?;
-        file.accounts.sort_by_key(|account| account.created_at);
-        file.accounts.dedup_by(|a, b| a.id == b.id);
+        let raw: RawAccountFile = read_json_or_default(&path)?;
+        let mut accounts: Vec<Account> = raw
+            .accounts
+            .into_iter()
+            .filter_map(|entry| serde_json::from_value::<Account>(entry).ok())
+            .collect();
+        accounts.sort_by_key(|account| account.created_at);
+        accounts.dedup_by(|a, b| a.id == b.id);
         Ok(Self {
             path,
-            accounts: RwLock::new(file.accounts),
+            accounts: RwLock::new(accounts),
         })
     }
 
@@ -91,10 +93,8 @@ impl AccountStore {
             .and_then(|guard| guard.iter().find(|account| account.id == id).cloned())
     }
 
-    /// Whether a Microsoft account that owns Java Edition has signed in.
-    /// Offline accounts open only after that, so the launcher doesn't play
-    /// the game for people who don't own it. Microsoft accounts are saved
-    /// only once their Minecraft profile loads, so any one here owns it.
+    /// Whether a Microsoft account that owns Minecraft: Java Edition has signed in.
+    /// Microsoft accounts are saved only after Minecraft ownership is verified.
     pub fn has_owner(&self) -> bool {
         self.accounts.read().map(|guard| guard.iter().any(Account::owns_game)).unwrap_or(false)
     }
@@ -139,10 +139,10 @@ impl AccountStore {
 mod tests {
     use super::*;
 
-    fn account(id: &str, provider: AccountProvider, ownership: Option<bool>) -> Account {
+    fn account(id: &str, ownership: Option<bool>) -> Account {
         Account {
             id: id.into(),
-            provider,
+            provider: AccountProvider::Microsoft,
             username: "Steve".into(),
             uuid: "00000000-0000-0000-0000-000000000001".into(),
             xuid: None,
@@ -150,21 +150,25 @@ mod tests {
             skin_url: None,
             skin_slim: false,
             created_at: 0,
-            server: None,
-            server_name: None,
         }
     }
 
     #[test]
     fn only_a_microsoft_account_that_owns_the_game_counts() {
         let dir = tempfile::tempdir().unwrap();
-        let store = AccountStore::load(dir.path().join("accounts.json")).unwrap();
+        let file = dir.path().join("accounts.json");
+        // Legacy non-Microsoft entries are ignored safely on load.
+        std::fs::write(
+            &file,
+            r#"{"accounts":[{"id":"offline:old","provider":"offline","username":"Old","uuid":"00000000-0000-0000-0000-000000000002","createdAt":0}]}"#,
+        )
+        .unwrap();
+        let store = AccountStore::load(file).unwrap();
+        assert!(store.list().is_empty());
         assert!(!store.has_owner());
-        store.upsert(account("offline:a", AccountProvider::Offline, None)).unwrap();
-        store.upsert(account("yggdrasil:b", AccountProvider::Yggdrasil, None)).unwrap();
-        store.upsert(account("microsoft:c", AccountProvider::Microsoft, Some(false))).unwrap();
+        store.upsert(account("microsoft:c", Some(false))).unwrap();
         assert!(!store.has_owner());
-        store.upsert(account("microsoft:d", AccountProvider::Microsoft, Some(true))).unwrap();
+        store.upsert(account("microsoft:d", Some(true))).unwrap();
         assert!(store.has_owner());
         store.remove("microsoft:d").unwrap();
         assert!(!store.has_owner());

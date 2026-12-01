@@ -5,158 +5,12 @@ import type { Cape, Snapshot } from "../api/types";
 import { Modal } from "../components/overlay";
 import { PlayerFace } from "../components/PlayerFace";
 import { SkinModel } from "../components/SkinModel";
-import { Button, Field, Input, Segmented } from "../components/ui";
+import { Button, Field, Segmented } from "../components/ui";
 import { usePick, useStore } from "../store";
 import { t } from "../lib/i18n";
 import { cssBackgroundUrl } from "../lib/sanitize";
 
-/** Well-known servers, so most players need not look up an address. */
-const SERVERS = [
-  { label: "LittleSkin", address: "littleskin.cn" },
-  { label: t("Blessing Skin 自建", "Self-hosted Blessing Skin"), address: "" },
-];
-
-/** 统一通行证 servers all live here, told apart by a 32-digit server id. */
-const NIDE8_API = "https://auth.mc-user.com:233/";
-
-/** Signing in to a third-party (Yggdrasil) server, played through
-    authlib-injector, or to a 统一通行证 server through its own agent. The
-    password goes to that server only. */
-export function AddYggdrasil() {
-  const s = usePick((s) => ({ closeModal: s.closeModal, toast: s.toast }));
-  const [kind, setKind] = useState<"skin" | "nide8">("skin");
-  const [address, setAddress] = useState("littleskin.cn");
-  const [serverId, setServerId] = useState("");
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [profiles, setProfiles] = useState<{ id: string; name: string }[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const nide8 = kind === "nide8";
-  const idValid = /^[0-9a-f]{32}$/i.test(serverId.trim());
-  const server = nide8 ? (idValid ? NIDE8_API + serverId.trim().toLowerCase() : "") : address.trim();
-  const locked = busy || profiles != null;
-
-  const login = async (profile?: string) => {
-    if (busy || !server || !username.trim() || !password) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await call<{ profiles: { id: string; name: string }[] | null; snapshot: Snapshot }>("login_yggdrasil", {
-        server,
-        username: username.trim(),
-        password,
-        profile: profile ?? null,
-      });
-      if (result.profiles) {
-        setProfiles(result.profiles);
-      } else {
-        useStore.getState().applySnapshot(result.snapshot);
-        s.toast(t("登录成功", "Signed in"), "success");
-        s.closeModal();
-      }
-    } catch (e) {
-      setError(toError(e).message);
-    }
-    setBusy(false);
-  };
-
-  return (
-    <Modal
-      title={t("外置登录", "Third-party sign-in")}
-      subtitle={nide8 ? t("统一通行证账号，支持对应服务器的皮肤与验证", "Nide8 accounts with server skins and verification") : t("LittleSkin 等皮肤站账号，支持皮肤与服务器验证", "Skin-site accounts like LittleSkin with skins and verification")}
-      onClose={s.closeModal}
-      footer={
-        <>
-          <Button variant="ghost" onClick={s.closeModal}>
-            {t("取消", "Cancel")}
-          </Button>
-          {!profiles && (
-            <Button variant="primary" icon="check" busy={busy} disabled={!server || !username.trim() || !password} onClick={() => void login()}>
-              {t("登录", "Sign in")}
-            </Button>
-          )}
-        </>
-      }
-    >
-      <form
-        className="col gap-16"
-        
-        onSubmit={(e) => {
-          e.preventDefault();
-          void login();
-        }}
-      >
-        <div>
-          <Segmented
-            value={kind}
-            disabled={locked}
-            options={[
-              { value: "skin", label: t("皮肤站", "Skin site") },
-              { value: "nide8", label: t("统一通行证", "统一通行证 (Nide8)") },
-            ]}
-            onChange={(v) => {
-              setKind(v);
-              setError(null);
-            }}
-          />
-        </div>
-        {nide8 ? (
-          <Field
-            label={t("服务器 ID", "Server ID")}
-            hint={serverId.trim() && !idValid ? t("服务器 ID 应为 32 位数字和字母，请检查后重试", "Server ID should be 32 letters and digits") : t("可在服务器公告或官网获取（32 位数字和字母）", "32 letters and digits from the server's site or notice")}
-          >
-            <Input mono value={serverId} disabled={locked} placeholder="aa9441c0487a11e88feb525400b59b6a" onChange={(e) => setServerId(e.target.value)} />
-          </Field>
-        ) : (
-          <Field label={t("认证服务器", "Authentication server")} hint={t("皮肤站首页或 API 地址都可以，例如 littleskin.cn", "The skin site's home page or API address, e.g. littleskin.cn")}>
-            <div className="row" style={{ flexWrap: "wrap" }}>
-              <div style={{ flex: 1, minWidth: 220 }}>
-                <Input mono value={address} disabled={locked} placeholder="https://skin.example.com" onChange={(e) => setAddress(e.target.value)} />
-              </div>
-              {SERVERS.filter((item) => item.address).map((item) => (
-                <button key={item.label} type="button" className="filter-chip" aria-pressed={address === item.address} onClick={() => setAddress(item.address)}>
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </Field>
-        )}
-        <Field label={t("邮箱或用户名", "Email or username")}>
-          <Input autoFocus value={username} disabled={locked} autoComplete="username" onChange={(e) => setUsername(e.target.value)} />
-        </Field>
-        <Field label={t("密码", "Password")} hint={t("仅发给当前认证服务器，启动器不保存密码", "Sent only to this auth server; never saved by the launcher")}>
-          <Input type="password" value={password} disabled={locked} autoComplete="current-password" onChange={(e) => setPassword(e.target.value)} />
-        </Field>
-        {/* Submitting with Enter. */}
-        <button type="submit" hidden />
-        {profiles && (
-          <Field label={t("选择角色", "Choose a character")}>
-            <div className="list">
-              {profiles.map((profile) => (
-                <div key={profile.id} className="list-row">
-                  <PlayerFace name={profile.name} size={28} />
-                  <span style={{ flex: 1, fontWeight: 600 }}>{profile.name}</span>
-                  <Button size="sm" variant="go" busy={busy} onClick={() => void login(profile.id)}>
-                    {t("使用", "Use")}
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </Field>
-        )}
-        {error && (
-          <span className="field-hint bad">
-            {error}
-          </span>
-        )}
-      </form>
-    </Modal>
-  );
-}
-
-/** Changing the skin (Microsoft and third-party accounts) and the cape
-    (Microsoft accounts own capes). */
+/** Changing the skin and owned capes for a Microsoft account via official Minecraft APIs. */
 export function SkinDialog({ accountId }: { accountId: string }) {
   const s = usePick((s) => ({
     account: s.accounts.find((a) => a.id === accountId) ?? null,
@@ -167,10 +21,8 @@ export function SkinDialog({ accountId }: { accountId: string }) {
   const [slim, setSlim] = useState(s.account?.skinSlim ?? false);
   const [capes, setCapes] = useState<Cape[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const microsoft = s.account?.provider === "microsoft";
 
   useEffect(() => {
-    if (!microsoft) return;
     let live = true;
     call<Cape[]>("account_capes", { id: accountId }).then(
       (list) => live && setCapes(list),
@@ -179,7 +31,7 @@ export function SkinDialog({ accountId }: { accountId: string }) {
     return () => {
       live = false;
     };
-  }, [accountId, microsoft]);
+  }, [accountId]);
 
   if (!s.account) return null;
   const run = async (what: string, task: () => Promise<unknown>, done: string) => {
@@ -234,31 +86,29 @@ export function SkinDialog({ accountId }: { accountId: string }) {
               {t("恢复默认", "Reset to default")}
             </Button>
           </div>
-          <span className="field-hint">{t("64×64（或旧版 64×32）的 PNG。", "A 64×64 (or old 64×32) PNG.")}{s.account.provider === "yggdrasil" ? t(`会上传到 ${s.account.serverName ?? "认证服务器"}。`, `It's uploaded to ${s.account.serverName ?? "the authentication server"}.`) : ""}</span>
-          {microsoft && (
-            <Field label={t("披风", "Cape")}>
-              {capes == null ? (
-                <span className="muted">
-                  <span className="spinner" />{t(" 正在读取…", " Loading…")}
-                </span>
-              ) : capes.length === 0 ? (
-                <span className="muted">{t("这个账号没有披风。", "This account has no capes.")}</span>
-              ) : (
-                <div className="capes">
-                  <button type="button" className="cape" aria-pressed={!capes.some((c) => c.state === "ACTIVE")} disabled={busy != null} onClick={() => void setCape(null)}>
-                    <span className="cape-art none" />
-                    {t("不显示", "None")}
+          <span className="field-hint">{t("64×64（或旧版 64×32）的 PNG。", "A 64×64 (or old 64×32) PNG.")}</span>
+          <Field label={t("披风", "Cape")}>
+            {capes == null ? (
+              <span className="muted">
+                <span className="spinner" />{t(" 正在读取…", " Loading…")}
+              </span>
+            ) : capes.length === 0 ? (
+              <span className="muted">{t("这个账号没有披风。", "This account has no capes.")}</span>
+            ) : (
+              <div className="capes">
+                <button type="button" className="cape" aria-pressed={!capes.some((c) => c.state === "ACTIVE")} disabled={busy != null} onClick={() => void setCape(null)}>
+                  <span className="cape-art none" />
+                  {t("不显示", "None")}
+                </button>
+                {capes.map((cape) => (
+                  <button key={cape.id} type="button" className="cape" aria-pressed={cape.state === "ACTIVE"} disabled={busy != null} onClick={() => void setCape(cape.id)}>
+                    <span className="cape-art" style={{ backgroundImage: cssBackgroundUrl(cape.url, true) }} />
+                    {cape.alias || t("披风", "Cape")}
                   </button>
-                  {capes.map((cape) => (
-                    <button key={cape.id} type="button" className="cape" aria-pressed={cape.state === "ACTIVE"} disabled={busy != null} onClick={() => void setCape(cape.id)}>
-                      <span className="cape-art" style={{ backgroundImage: cssBackgroundUrl(cape.url, true) }} />
-                      {cape.alias || t("披风", "Cape")}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </Field>
-          )}
+                ))}
+              </div>
+            )}
+          </Field>
         </div>
       </div>
     </Modal>

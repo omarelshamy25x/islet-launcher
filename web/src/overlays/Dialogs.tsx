@@ -6,7 +6,7 @@ import { Icon } from "../components/Icon";
 import { Modal, VirtualList } from "../components/overlay";
 import { PlayerFace } from "../components/PlayerFace";
 import { BrandMark } from "../components/Pixel";
-import { Button, Empty, Field, Identicon, Input, Segmented, Status, Switch } from "../components/ui";
+import { Button, Empty, Identicon, Input, Segmented, Status, Switch } from "../components/ui";
 import { SceneHeader } from "../components/SceneHeader";
 import { ShareLogButton } from "../components/ShareLog";
 import { formatPlayTime, formatRelative, loaderLabel } from "../lib/format";
@@ -139,69 +139,6 @@ export function DeleteInstance({ instance }: { instance: Instance }) {
   );
 }
 
-export function AddOffline() {
-  const s = usePick((s) => ({ closeModal: s.closeModal, mutate: s.mutate }));
-  const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false);
-  const value = name.trim();
-  const tooLong = value.length > 16 || /\s/.test(value);
-  const strict = /^[A-Za-z0-9_]{3,16}$/.test(value);
-  const hint = !value
-    ? t("用于游戏内显示的名字", "The name shown in game")
-    : tooLong
-      ? t("不能超过 16 个字符，也不能包含空格", "At most 16 characters, without spaces")
-      : strict
-        ? t("可以使用", "Good to go")
-        : t("部分服务器仅支持 3–16 位字母、数字或下划线", "Some servers require 3–16 letters, digits, or underscores");
-  const add = async () => {
-    if (busy || !value || tooLong) return;
-    setBusy(true);
-    const ok = await s.mutate("add_offline_account", { username: value }, t(`已添加离线账号 ${value}`, `Added offline account ${value}`));
-    setBusy(false);
-    if (ok) s.closeModal();
-  };
-  return (
-    <Modal
-      scene={
-        <SceneHeader
-          seed="offline-account"
-          eyebrow={t("添加离线账号", "Add offline account")}
-          title={value || t("新玩家", "New player")}
-          aside={<PlayerFace name={value || "player"} size={48} />}
-          onClose={s.closeModal}
-        />
-      }
-      onClose={s.closeModal}
-      footer={
-        <>
-          <Button variant="ghost" onClick={s.closeModal}>
-            {t("取消", "Cancel")}
-          </Button>
-          <Button variant="primary" icon="plus" busy={busy} disabled={!value || tooLong} onClick={() => void add()}>
-            {t("添加", "Add")}
-          </Button>
-        </>
-      }
-    >
-      <form
-        className="col gap-12"
-        
-        onSubmit={(e) => {
-          e.preventDefault();
-          void add();
-        }}
-      >
-        <Field label={t("用户名", "Username")} hint={hint} tone={!value ? undefined : tooLong ? "bad" : strict ? "ok" : undefined}>
-          <Input autoFocus value={name} invalid={tooLong} placeholder={t("3–16 位字母、数字或下划线", "3–16 letters, digits or underscores")} onChange={(e) => setName(e.target.value)} />
-        </Field>
-        <span className="faint" style={{ fontSize: "var(--text-xs)" }}>
-          {t("仅用于单人游戏、局域网和非正版服务器。", "For singleplayer, LAN, and offline-mode servers only.")}
-        </span>
-      </form>
-    </Modal>
-  );
-}
-
 /** Stopping a running game: first a gentle stop that lets it save, then,
     while that is under way, the choice to end it at once. */
 export function StopGame({ id }: { id: string }) {
@@ -327,7 +264,7 @@ export function QuitConfirm() {
 export function DeleteAccount({ account }: { account: Account }) {
   const s = usePick((s) => ({ closeModal: s.closeModal, mutate: s.mutate }));
   const [busy, setBusy] = useState(false);
-  const kind = account.provider === "microsoft" ? t("微软账号", "Microsoft account") : account.provider === "yggdrasil" ? (account.serverName ?? t("外置账号", "Third-party account")) : t("离线账号", "Offline account");
+  const kind = t("微软账号", "Microsoft account");
   const confirmDelete = async () => {
     if (busy) return;
     setBusy(true);
@@ -361,11 +298,7 @@ export function DeleteAccount({ account }: { account: Account }) {
       }
     >
       <ul className="facts-list">
-        {account.provider === "offline" ? (
-          <li>{t("只删除这个离线账号，之后可以随时用同一个名字再添加", "Only this offline account goes; you can add the same name again any time")}</li>
-        ) : (
-          <li>{t("会清除本机登录状态，之后需重新登录", "Clears local sign-in state; you'll need to sign in again")}</li>
-        )}
+        <li>{t("会清除本机登录状态，之后需重新登录", "Clears local sign-in state; you'll need to sign in again")}</li>
         <li>{t("存档保存在各个世界里，不受影响", "Saves live in the worlds and are not affected")}</li>
       </ul>
     </Modal>

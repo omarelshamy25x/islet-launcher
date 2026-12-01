@@ -46,8 +46,7 @@ export function useAutoMemory(instance: Instance | null): number | null {
   return mb && mb.id === id ? mb.value : fallback;
 }
 
-/** Offline accounts open once a Microsoft account that owns the game has
-    signed in; the core checks the same. */
+/** Whether at least one signed-in Microsoft account owns Minecraft: Java Edition. */
 export function hasOwner(accounts: Account[]): boolean {
   return accounts.some((a) => a.provider === "microsoft" && a.ownership === true);
 }

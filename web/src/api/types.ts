@@ -37,7 +37,7 @@ export interface Settings {
   dedicatedGpu: boolean;
 }
 
-export type AccountProvider = "microsoft" | "offline" | "yggdrasil";
+export type AccountProvider = "microsoft";
 
 export interface Account {
   id: string;
@@ -50,9 +50,6 @@ export interface Account {
   /** The skin has slim (3-pixel) arms. */
   skinSlim?: boolean;
   createdAt: number;
-  /** Third-party accounts: the server's API root and display name. */
-  server?: string | null;
-  serverName?: string | null;
 }
 
 /** A newer launcher release. */

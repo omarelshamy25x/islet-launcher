@@ -5,7 +5,7 @@
 
 Minecraft 是 Mojang Studios 的商标；本启动器与 Mojang 和 Microsoft 无关，不包含任何游戏文件。
 
-共 435 个组件。此文件由 `python3 scripts/third-party.py` 生成。
+共 417 个组件。此文件由 `python3 scripts/third-party.py` 生成。
 
 | 组件 | 版本 | 许可证 |
 |---|---|---|
@@ -58,7 +58,6 @@ Minecraft 是 Mojang Studios 的商标；本启动器与 Mojang 和 Microsoft �
 | compression-core | 0.4.34 | MIT OR Apache-2.0 |
 | concurrent-queue | 2.5.0 | Apache-2.0 OR MIT |
 | const-oid | 0.10.2 | Apache-2.0 OR MIT |
-| const-oid | 0.9.6 | Apache-2.0 OR MIT |
 | constant_time_eq | 0.6.1 | CC0-1.0 OR MIT-0 OR Apache-2.0 |
 | cookie | 0.18.2 | MIT OR Apache-2.0 |
 | cpubits | 0.1.1 | MIT OR Apache-2.0 |
@@ -87,7 +86,6 @@ Minecraft 是 Mojang Studios 的商标；本启动器与 Mojang 和 Microsoft �
 | defmt-macros | 1.2.0 | MIT OR Apache-2.0 |
 | defmt-parser | 1.1.0 | MIT OR Apache-2.0 |
 | delegate | 0.13.5 | MIT OR Apache-2.0 |
-| der | 0.7.10 | Apache-2.0 OR MIT |
 | der | 0.8.3 | Apache-2.0 OR MIT |
 | deranged | 0.5.9 | MIT OR Apache-2.0 |
 | derive_more | 2.1.1 | MIT |
@@ -187,7 +185,6 @@ Minecraft 是 Mojang Studios 的商标；本启动器与 Mojang 和 Microsoft �
 | lazy_static | 1.5.1 | MIT OR Apache-2.0 |
 | libbz2-rs-sys | 0.2.5 | bzip2-1.0.6 |
 | libc | 0.2.191 | MIT OR Apache-2.0 |
-| libm | 0.2.16 | MIT |
 | litemap | 0.8.3 | Unicode-3.0 |
 | lock_api | 0.4.14 | MIT OR Apache-2.0 |
 | log | 0.4.34 | MIT OR Apache-2.0 |
@@ -208,10 +205,8 @@ Minecraft 是 Mojang Studios 的商标；本启动器与 Mojang 和 Microsoft �
 | notify-rust | 4.18.2 | MIT OR Apache-2.0 |
 | nu-ansi-term | 0.50.3 | MIT |
 | num-bigint | 0.5.1 | MIT OR Apache-2.0 |
-| num-bigint-dig | 0.8.6 | MIT/Apache-2.0 |
 | num-conv | 0.2.2 | MIT OR Apache-2.0 |
 | num-integer | 0.1.47 | MIT OR Apache-2.0 |
-| num-iter | 0.1.46 | MIT OR Apache-2.0 |
 | num-traits | 0.2.19 | MIT OR Apache-2.0 |
 | once_cell | 1.21.4 | MIT OR Apache-2.0 |
 | open | 5.4.5 | MIT |
@@ -225,7 +220,6 @@ Minecraft 是 Mojang Studios 的商标；本启动器与 Mojang 和 Microsoft �
 | parking_lot_core | 0.9.12 | MIT OR Apache-2.0 |
 | password-hash | 0.6.1 | MIT OR Apache-2.0 |
 | pbkdf2 | 0.13.0 | MIT OR Apache-2.0 |
-| pem-rfc7468 | 0.7.0 | Apache-2.0 OR MIT |
 | pem-rfc7468 | 1.0.0 | Apache-2.0 OR MIT |
 | percent-encoding | 2.3.2 | MIT OR Apache-2.0 |
 | phc | 0.6.1 | Apache-2.0 OR MIT |
@@ -234,10 +228,8 @@ Minecraft 是 Mojang Studios 的商标；本启动器与 Mojang 和 Microsoft �
 | phf_macros | 0.13.1 | MIT |
 | phf_shared | 0.13.1 | MIT |
 | pin-project-lite | 0.2.17 | Apache-2.0 OR MIT |
-| pkcs1 | 0.7.5 | Apache-2.0 OR MIT |
 | pkcs1 | 0.8.0-rc.4 | Apache-2.0 OR MIT |
 | pkcs5 | 0.8.1 | Apache-2.0 OR MIT |
-| pkcs8 | 0.10.2 | Apache-2.0 OR MIT |
 | pkcs8 | 0.11.0 | Apache-2.0 OR MIT |
 | plist | 1.10.3 | MIT |
 | png | 0.18.1 | MIT OR Apache-2.0 |
@@ -246,7 +238,6 @@ Minecraft 是 Mojang Studios 的商标；本启动器与 Mojang 和 Microsoft �
 | potential_utf | 0.1.6 | Unicode-3.0 |
 | powerfmt | 0.2.1 | MIT OR Apache-2.0 |
 | ppmd-rust | 1.5.2 | CC0-1.0 OR MIT-0 |
-| ppv-lite86 | 0.2.21 | MIT OR Apache-2.0 |
 | precomputed-hash | 0.1.1 | MIT |
 | primefield | 0.14.0 | Apache-2.0 OR MIT |
 | primeorder | 0.14.0 | Apache-2.0 OR MIT |
@@ -257,10 +248,7 @@ Minecraft 是 Mojang Studios 的商标；本启动器与 Mojang 和 Microsoft �
 | quinn-udp | 0.5.16 | MIT OR Apache-2.0 |
 | quote | 1.0.47 | MIT OR Apache-2.0 |
 | rand | 0.10.3 | MIT OR Apache-2.0 |
-| rand | 0.8.8 | MIT OR Apache-2.0 |
-| rand_chacha | 0.3.1 | MIT OR Apache-2.0 |
 | rand_core | 0.10.1 | MIT OR Apache-2.0 |
-| rand_core | 0.6.4 | MIT OR Apache-2.0 |
 | rand_pcg | 0.10.2 | MIT OR Apache-2.0 |
 | raw-window-handle | 0.6.2 | MIT OR Apache-2.0 OR Zlib |
 | ref-cast | 1.0.27 | MIT OR Apache-2.0 |
@@ -273,7 +261,6 @@ Minecraft 是 Mojang Studios 的商标；本启动器与 Mojang 和 Microsoft �
 | rfd | 0.16.1 | MIT |
 | ring | 0.17.14 | Apache-2.0 AND ISC |
 | rsa | 0.10.0-rc.18 | MIT OR Apache-2.0 |
-| rsa | 0.9.10 | MIT OR Apache-2.0 |
 | russh | 0.65.0 | Apache-2.0 |
 | russh-cryptovec | 0.62.0 | Apache-2.0 |
 | russh-util | 0.52.0 | Apache-2.0 |
@@ -311,14 +298,12 @@ Minecraft 是 Mojang Studios 的商标；本启动器与 Mojang 和 Microsoft �
 | serialize-to-javascript | 0.1.2 | MIT OR Apache-2.0 |
 | serialize-to-javascript-impl | 0.1.2 | MIT OR Apache-2.0 |
 | servo_arc | 0.4.3 | MIT OR Apache-2.0 |
-| sha1 | 0.10.7 | MIT OR Apache-2.0 |
 | sha1 | 0.11.0 | MIT OR Apache-2.0 |
 | sha2 | 0.10.9 | MIT OR Apache-2.0 |
 | sha2 | 0.11.1 | MIT OR Apache-2.0 |
 | sha3 | 0.12.0 | MIT OR Apache-2.0 |
 | shake | 0.1.0 | MIT OR Apache-2.0 |
 | sharded-slab | 0.1.7 | MIT |
-| signature | 2.2.0 | Apache-2.0 OR MIT |
 | signature | 3.0.0 | Apache-2.0 OR MIT |
 | simd-adler32 | 0.3.10 | MIT |
 | siphasher | 1.0.4 | MIT OR Apache-2.0 |
@@ -326,8 +311,6 @@ Minecraft 是 Mojang Studios 的商标；本启动器与 Mojang 和 Microsoft �
 | smallvec | 1.16.4 | MIT OR Apache-2.0 |
 | socket2 | 0.6.5 | MIT OR Apache-2.0 |
 | softbuffer | 0.4.8 | MIT OR Apache-2.0 |
-| spin | 0.9.9 | MIT |
-| spki | 0.7.3 | Apache-2.0 OR MIT |
 | spki | 0.8.1 | Apache-2.0 OR MIT |
 | sponge-cursor | 0.1.0 | MIT OR Apache-2.0 |
 | ssh-cipher | 0.3.0 | Apache-2.0 OR MIT |
@@ -429,7 +412,6 @@ Minecraft 是 Mojang Studios 的商标；本启动器与 Mojang 和 Microsoft �
 | wry | 0.57.1 | Apache-2.0 OR MIT |
 | yoke | 0.8.4 | Unicode-3.0 |
 | yoke-derive | 0.8.4 | Unicode-3.0 |
-| zerocopy | 0.8.63 | BSD-2-Clause OR Apache-2.0 OR MIT |
 | zerofrom | 0.1.8 | Unicode-3.0 |
 | zerofrom-derive | 0.1.8 | Unicode-3.0 |
 | zeroize | 1.9.1 | Apache-2.0 OR MIT |

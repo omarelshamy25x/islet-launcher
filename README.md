@@ -100,7 +100,7 @@ Each world keeps its own version, loader, mods and saves, and gets a pixel lands
 Get them from the **[latest release](https://github.com/saudademjj/islet-launcher/releases/latest)**. The packages aren't code-signed yet, so Windows and macOS will check with you before the first launch; the [install guide](docs/INSTALL.en.md) shows what to click.
 
 > [!NOTE]
-> Microsoft sign-in switches on once Mojang approves Islet's app ID, which is under review. All gameplay in Islet (including offline profiles and third-party auth servers) requires a signed-in Microsoft account that owns Minecraft: Java Edition.
+> Islet authenticates exclusively through official Microsoft OAuth 2.0 and Xbox Live sign-in, and verifies Minecraft: Java Edition ownership via Mojang's official APIs before enabling gameplay. Built-in Microsoft sign-in activates once Mojang approves Islet's Azure App ID (currently under review).
 
 ## Everything else
 
@@ -112,7 +112,7 @@ Get them from the **[latest release](https://github.com/saudademjj/islet-launche
 - **Saves and maps**: automatic backups after you play, plus manual backup, restore, import and export; maps from CurseForge; jump straight into a save on 1.20+
 - **Mod configs**: edit the files in `config/` inside the launcher, with the previous version kept on every save
 - **Servers**: the game's own list, with live ping and one-click join
-- **Accounts**: Microsoft (required to verify Minecraft: Java Edition ownership before launching), plus offline profiles with local skins and authlib-injector / 统一通行证 (Nide8) servers once ownership is verified
+- **Accounts**: official Microsoft OAuth 2.0 (PKCE and device code) with Xbox Live and Minecraft: Java Edition ownership verification, plus official skin and owned-cape management
 - **Moving in**: bring worlds over from the official launcher, HMCL, PCL, Prism and MultiMC
 - **Shortcuts**: ⌘K / Ctrl+K command palette, drag-and-drop installs, desktop shortcuts, Discord status
 - **Private**: no telemetry, and sign-in tokens stay in your system keychain
@@ -134,7 +134,7 @@ Bug reports and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md
 
 ## Thanks
 
-[BMCLAPI](https://bmclapidoc.bangbang93.com/) for the download mirror · [Modrinth](https://modrinth.com/) and [CurseForge](https://www.curseforge.com/) for mods and modpacks · [EasyTier](https://github.com/EasyTier/EasyTier) for peer-to-peer rooms · [authlib-injector](https://github.com/yushijinhun/authlib-injector) for third-party sign-in · [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) for the pixel font · [mclo.gs](https://mclo.gs/) for log sharing · [Tauri](https://tauri.app/), and every project in [THIRD-PARTY.md](docs/THIRD-PARTY.md)
+[BMCLAPI](https://bmclapidoc.bangbang93.com/) for the download mirror · [Modrinth](https://modrinth.com/) and [CurseForge](https://www.curseforge.com/) for mods and modpacks · [EasyTier](https://github.com/EasyTier/EasyTier) for peer-to-peer rooms · [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) for the pixel font · [mclo.gs](https://mclo.gs/) for log sharing · [Tauri](https://tauri.app/), and every project in [THIRD-PARTY.md](docs/THIRD-PARTY.md)
 
 ## License
 

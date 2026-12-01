@@ -1,10 +1,10 @@
 //! Isolated end-to-end regression tests covering real launcher entry points
 //! outside unit tests:
-//! 1. Offline account ownership gate + offline launch process spawn & CLI args.
-//! 2. Unreachable Yggdrasil account offline fallback (`offline = true`).
-//! 3. Real crashing process -> log & crash-report capture -> `analyze_crash`
-//!    (including 1-second filesystem mtime truncation boundary).
-//! 4. Real UDP multicast LAN discovery (`224.0.2.60:4445`), P2P relay-mark
+//! 1. Microsoft ownership gate + verified-owner singleplayer offline fallback
+//!    process spawn & CLI args without touching the network.
+//! 2. Real crashing process -> log & crash-report capture -> `analyze_crash`
+//!    (including 1-second filesystem mtime truncation & stale-report boundary).
+//! 3. Real UDP multicast LAN discovery (`224.0.2.60:4445`), P2P relay-mark
 //!    filtering, and local TCP port verification.
 
 use std::net::{Ipv4Addr, SocketAddrV4};
@@ -26,35 +26,19 @@ mod unix_e2e {
 
     const VERSION: &str = "1.21.4";
 
-    fn owner_account() -> Account {
+    fn microsoft_account(username: &str, ownership: Option<bool>) -> Account {
+        let suffix = if ownership == Some(true) { "e2e1" } else { "e2e2" };
+        let uuid = format!("00000000-0000-0000-0000-00000000{suffix}");
         Account {
-            id: "microsoft:00000000-0000-0000-0000-00000000e2e1".into(),
+            id: format!("microsoft:{uuid}"),
             provider: AccountProvider::Microsoft,
-            username: "SyntheticOwner".into(),
-            uuid: "00000000-0000-0000-0000-00000000e2e1".into(),
+            username: username.into(),
+            uuid,
             xuid: None,
-            ownership: Some(true),
+            ownership,
             skin_url: None,
             skin_slim: false,
             created_at: 0,
-            server: None,
-            server_name: None,
-        }
-    }
-
-    fn unreachable_yggdrasil_account() -> Account {
-        Account {
-            id: "yggdrasil:dead-server:00000000-0000-0000-0000-00000000e2e2".into(),
-            provider: AccountProvider::Yggdrasil,
-            username: "ThirdPartySteve".into(),
-            uuid: "00000000-0000-0000-0000-00000000e2e2".into(),
-            xuid: None,
-            ownership: None,
-            skin_url: None,
-            skin_slim: false,
-            created_at: 0,
-            server: Some("http://127.0.0.1:1/api/yggdrasil".into()),
-            server_name: Some("Unreachable Yggdrasil".into()),
         }
     }
 
@@ -132,7 +116,7 @@ mod unix_e2e {
     }
 
     #[tokio::test]
-    async fn offline_launch_enforces_owner_gate_and_spawns_isolated_process() {
+    async fn microsoft_ownership_gate_and_offline_singleplayer_fallback_e2e() {
         let root = tempfile::tempdir().unwrap();
         let paths = AppPaths::from_root(root.path()).unwrap();
         install_minimal_version(&paths);
@@ -142,7 +126,7 @@ mod unix_e2e {
             "fake-java",
             &format!(
                 "printf '%s\\n' \"$@\" > \"{}\"\n\
-                 echo '[Render thread/INFO]: Setting user: OfflineHero'\n\
+                 echo '[Render thread/INFO]: Setting user: SyntheticOwner'\n\
                  exit 0",
                 args_dump.display()
             ),
@@ -150,7 +134,13 @@ mod unix_e2e {
 
         let (sender, events) = async_channel::unbounded();
         let services = AppServices::new(paths.clone(), sender).unwrap();
-        let instance = services.create_instance("Offline E2E", VERSION, "release").unwrap();
+        // Point proxy to an unreachable loopback port so any unexpected network call fails immediately.
+        let mut settings = services.settings.get();
+        settings.proxy_mode = islet::core::settings::ProxyMode::Custom;
+        settings.proxy_url = "http://127.0.0.1:1".into();
+        services.update_settings(settings).unwrap();
+
+        let instance = services.create_instance("Offline Fallback E2E", VERSION, "release").unwrap();
         services.instances.mark_installed(&instance.id, true).unwrap();
         services
             .configure_instance(
@@ -162,26 +152,36 @@ mod unix_e2e {
             )
             .unwrap();
 
-        // 1. Without an owning Microsoft account, adding an offline account is rejected.
-        let err = services.add_offline_account("OfflineHero").unwrap_err();
-        assert_eq!(err.code(), "owner_required");
+        // 1. A Microsoft account without verified Java Edition ownership is blocked even in offline fallback.
+        let unowned = microsoft_account("NoLicense", Some(false));
+        services.accounts.upsert(unowned.clone()).unwrap();
+        services.set_active_account(Some(unowned.id)).unwrap();
+        services.launch_instance(&instance.id, None, None, true).unwrap();
+        let blocked = wait_event(&events, "unowned launch error", Duration::from_secs(10), |ev| match ev {
+            UiEvent::LaunchError { instance_id, error } if instance_id == instance.id => Some(error.code),
+            UiEvent::LaunchStarted { instance_id, .. } if instance_id == instance.id => {
+                panic!("launch must be blocked when ownership is not verified");
+            }
+            _ => None,
+        })
+        .await;
+        assert_eq!(blocked, "owner_required");
 
-        // 2. With a synthetic owning Microsoft account, offline account creation & launch succeed end-to-end.
-        services.accounts.upsert(owner_account()).unwrap();
-        let (offline_acc, _) = services.add_offline_account("OfflineHero").unwrap();
-        services.set_active_account(Some(offline_acc.id)).unwrap();
-
-        services.launch_instance(&instance.id, None, None, false).unwrap();
+        // 2. A Microsoft account with verified Java Edition ownership can launch in offline singleplayer fallback.
+        let owner = microsoft_account("SyntheticOwner", Some(true));
+        services.accounts.upsert(owner.clone()).unwrap();
+        services.set_active_account(Some(owner.id)).unwrap();
+        services.launch_instance(&instance.id, None, None, true).unwrap();
 
         let mut saw_started = false;
         let mut saw_log = false;
-        let exit_ok = wait_event(&events, "offline launch exit", Duration::from_secs(10), |ev| match ev {
+        let exit_ok = wait_event(&events, "offline fallback exit", Duration::from_secs(10), |ev| match ev {
             UiEvent::LaunchStarted { instance_id, .. } if instance_id == instance.id => {
                 saw_started = true;
                 None
             }
             UiEvent::LaunchLog { instance_id, line, .. } if instance_id == instance.id => {
-                if line.contains("Setting user: OfflineHero") {
+                if line.contains("Setting user: SyntheticOwner") {
                     saw_log = true;
                 }
                 None
@@ -201,98 +201,15 @@ mod unix_e2e {
         assert!(exit_ok, "expected clean exit 0");
 
         let args = std::fs::read_to_string(&args_dump).unwrap();
-        assert!(args.contains("--username\nOfflineHero\n"), "args:\n{args}");
+        assert!(args.contains("--username\nSyntheticOwner\n"), "args:\n{args}");
         assert!(args.contains("--accessToken\n0\n"), "args:\n{args}");
         assert!(args.contains("-Xmx2048M\n"), "args:\n{args}");
-        assert!(!args.contains("-javaagent:"), "offline launch should not attach authlib agent:\n{args}");
+        assert!(!args.contains("-javaagent:"), "launch must never attach third-party auth agents:\n{args}");
 
         let log_lines = services.read_log(&instance.id, 100).unwrap();
         assert!(
             log_lines.iter().any(|l| l.starts_with("[Islet]") && l.contains("memory=2048MB")),
             "missing launcher header in latest.log: {log_lines:?}"
-        );
-    }
-
-    #[tokio::test]
-    async fn yggdrasil_offline_fallback_launches_without_network_or_javaagent() {
-        let root = tempfile::tempdir().unwrap();
-        let paths = AppPaths::from_root(root.path()).unwrap();
-        install_minimal_version(&paths);
-        let args_dump = root.path().join("yggdrasil-offline-args.txt");
-        let fake_java = write_fake_java(
-            root.path(),
-            "fake-java-ygg",
-            &format!(
-                "printf '%s\\n' \"$@\" > \"{}\"\n\
-                 echo '[Render thread/INFO]: Offline fallback ok'\n\
-                 exit 0",
-                args_dump.display()
-            ),
-        );
-
-        let (sender, events) = async_channel::unbounded();
-        let services = AppServices::new(paths.clone(), sender).unwrap();
-        // Point proxy to an unreachable loopback port so any unexpected network download fails immediately.
-        let mut settings = services.settings.get();
-        settings.proxy_mode = islet::core::settings::ProxyMode::Custom;
-        settings.proxy_url = "http://127.0.0.1:1".into();
-        services.update_settings(settings).unwrap();
-
-        let ygg = unreachable_yggdrasil_account();
-        // 1. Without an owning Microsoft account, both adding and launching a Yggdrasil account are rejected.
-        let login_err = services
-            .login_yggdrasil("https://littleskin.cn/api/yggdrasil", "user", "pass", None)
-            .await
-            .unwrap_err();
-        assert_eq!(login_err.code(), "owner_required");
-
-        services.accounts.upsert(ygg.clone()).unwrap();
-        services.set_active_account(Some(ygg.id)).unwrap();
-
-        let instance = services.create_instance("Ygg Offline", VERSION, "release").unwrap();
-        services.instances.mark_installed(&instance.id, true).unwrap();
-        services
-            .configure_instance(
-                &instance.id,
-                &instance.name,
-                Some(2048),
-                Some(fake_java.to_string_lossy().into_owned()),
-                "vanilla",
-            )
-            .unwrap();
-
-        services.launch_instance(&instance.id, None, None, true).unwrap();
-        let blocked_code = wait_event(&events, "yggdrasil owner gate error", Duration::from_secs(10), |ev| match ev {
-            UiEvent::LaunchError { instance_id, error } if instance_id == instance.id => Some(error.code),
-            UiEvent::LaunchStarted { instance_id, .. } if instance_id == instance.id => {
-                panic!("Yggdrasil launch must not start without an owning Microsoft account");
-            }
-            _ => None,
-        })
-        .await;
-        assert_eq!(blocked_code, "owner_required");
-
-        // 2. Once an owning Microsoft account is present, offline fallback launches without network or javaagent.
-        services.accounts.upsert(owner_account()).unwrap();
-        services.launch_instance(&instance.id, None, None, true).unwrap();
-
-        let exit_ok = wait_event(&events, "yggdrasil offline exit", Duration::from_secs(10), |ev| match ev {
-            UiEvent::LaunchError { instance_id, error } if instance_id == instance.id => {
-                panic!("offline fallback should not require network or authlib-injector, got: {error:?}");
-            }
-            UiEvent::LaunchExit { instance_id, code, success } if instance_id == instance.id => {
-                Some(code == Some(0) && success)
-            }
-            _ => None,
-        })
-        .await;
-
-        assert!(exit_ok);
-        let args = std::fs::read_to_string(&args_dump).unwrap();
-        assert!(args.contains("--username\nThirdPartySteve\n"), "args:\n{args}");
-        assert!(
-            !args.contains("-javaagent:"),
-            "offline fallback must not inject Yggdrasil javaagent:\n{args}"
         );
     }
 
@@ -317,9 +234,9 @@ mod unix_e2e {
 
         let (sender, events) = async_channel::unbounded();
         let services = AppServices::new(paths.clone(), sender).unwrap();
-        services.accounts.upsert(owner_account()).unwrap();
-        let (acc, _) = services.add_offline_account("CrashTester").unwrap();
-        services.set_active_account(Some(acc.id)).unwrap();
+        let owner = microsoft_account("CrashTester", Some(true));
+        services.accounts.upsert(owner.clone()).unwrap();
+        services.set_active_account(Some(owner.id)).unwrap();
 
         let instance = services.create_instance("Crash E2E", VERSION, "release").unwrap();
         services.instances.mark_installed(&instance.id, true).unwrap();
@@ -332,13 +249,12 @@ mod unix_e2e {
                 "vanilla",
             )
             .unwrap();
-        // Ensure launch config hook works cleanly alongside crash capture.
         services
             .configure_launch(&instance.id, LaunchConfig::default(), None)
             .unwrap();
 
         let since_ms = islet::core::util::now_millis();
-        services.launch_instance(&instance.id, None, None, false).unwrap();
+        services.launch_instance(&instance.id, None, None, true).unwrap();
 
         let exit_code = wait_event(&events, "crash launch exit", Duration::from_secs(10), |ev| match ev {
             UiEvent::LaunchError { instance_id, error } if instance_id == instance.id => {

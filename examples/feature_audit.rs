@@ -66,84 +66,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
         return Ok(());
     }
-    if std::env::args().nth(2).as_deref() == Some("skin") {
-        use islet::core::{auth, mojang::version};
-        let plan = install::build_plan(&client, &paths, "1.12.2", DownloadSource::Official, &cancel)
-            .await?;
-        let tasks: Vec<_> = plan.files.iter().filter(|f| f.kind == install::FileKind::Library).map(|f| f.task.clone()).collect();
-        let progress = Arc::new(islet::core::download::DownloadProgress::new(&tasks));
-        islet::core::download::download_all(tasks, client.clone(), 8, cancel.clone(), progress).await?;
-        let mut account = auth::offline::create_account("AuditSkin")?;
-        let mut bytes = Vec::new();
-        {
-            let mut encoder = png::Encoder::new(&mut bytes, 64, 64);
-            encoder.set_color(png::ColorType::Rgba);
-            encoder.set_depth(png::BitDepth::Eight);
-            let mut writer = encoder.write_header()?;
-            writer.write_image_data(&vec![255u8; 64 * 64 * 4])?;
-        }
-        auth::local_skin::save(&paths, &mut account, Some(bytes), false)?;
-        let server = auth::local_skin::SkinServer::start(&paths, &account)?;
-        let agent = auth::yggdrasil::ensure_agent(&client, &paths).await?;
-        let java = islet::core::java::detect::find_all()
-            .into_iter()
-            .find(|j| j.major == 17)
-            .ok_or("Java 17 required for skin acceptance")?;
-        let libraries: Vec<_> = plan
-            .version
-            .libraries
-            .iter()
-            .filter_map(version::artifact_path)
-            .map(|p| paths.library_path(&p))
-            .filter(|p| p.is_file())
-            .filter(|p| !p.to_string_lossy().contains("/authlib/"))
-            .chain(std::iter::once(
-                paths.library_path("com/mojang/authlib/1.5.25/authlib-1.5.25.jar"),
-            ))
-            .collect();
-        let classpath = std::env::join_paths(libraries)?;
-        let source = paths.cache.join("SkinAcceptance.java");
-        std::fs::write(
-            &source,
-            r#"import java.net.*; import java.util.*; public class SkinAcceptance { public static void main(String[] a) throws Exception {
-Class<?> auth = Class.forName("com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService");
-Object service = auth.getConstructor(java.net.Proxy.class, String.class).newInstance(java.net.Proxy.NO_PROXY, "0");
-Object session = auth.getMethod("createMinecraftSessionService").invoke(service);
-Class<?> profile = Class.forName("com.mojang.authlib.GameProfile"); Object player;
-try { player = profile.getConstructor(java.util.UUID.class, String.class).newInstance(java.util.UUID.fromString(a[0]), "AuditSkin"); } catch(NoSuchMethodException e) { player = profile.getConstructor(String.class, String.class).newInstance(a[0].replace("-", ""), "AuditSkin"); }
-Object filled = session.getClass().getMethod("fillProfileProperties", profile, boolean.class).invoke(session, player, false);
-java.util.Map<?,?> verified = (java.util.Map<?,?>)session.getClass().getMethod("getTextures", profile, boolean.class).invoke(session, filled, true); if(verified.isEmpty()) throw new IllegalStateException("Secure texture validation failed");
-Object props = profile.getMethod("getProperties").invoke(filled);
-java.util.Collection<?> values = (java.util.Collection<?>) props.getClass().getMethod("get", Object.class).invoke(props, "textures");
-if(values.isEmpty()) throw new IllegalStateException("No skin texture from local API");
-Object prop = values.iterator().next(); String texture = (String)prop.getClass().getMethod("getValue").invoke(prop);
-String json = new String(java.util.Base64.getDecoder().decode(texture), java.nio.charset.StandardCharsets.UTF_8);
-if(!json.contains("/skin.png")) throw new IllegalStateException(json); System.out.println("SKIN_OK");
-} }"#,
-        )?;
-        let output = tokio::process::Command::new(java.path)
-            .arg(format!("-javaagent:{}={}", agent.display(), server.url))
-            .arg("-cp")
-            .arg(classpath)
-            .arg(source)
-            .arg(&account.uuid)
-            .current_dir(&paths.cache)
-            .output()
-            .await?;
-        if !output.status.success() {
-            return Err(format!(
-                "Skin protocol failed: {} {}",
-                String::from_utf8_lossy(&output.stdout),
-                String::from_utf8_lossy(&output.stderr)
-            )
-            .into());
-        }
-        assert!(String::from_utf8_lossy(&output.stdout).contains("SKIN_OK"));
-        println!(
-            "PASS offline skin: real authlib-injector + Mojang authlib retrieves local texture profile"
-        );
-        return Ok(());
-    }
     if std::env::args().nth(2).as_deref() == Some("full") {
         let store = islet::core::instances::InstanceStore::load(paths.clone())?;
         for mc in ["1.7.2", "1.6.4", "1.5.2", "b1.7.3"] {
@@ -160,7 +82,17 @@ if(!json.contains("/skin.png")) throw new IllegalStateException(json); System.ou
             )
             .await?;
             let instance = store.create(&format!("Legacy {mc}"), mc, "release")?;
-            let account = islet::core::auth::offline::create_account("Audit").unwrap();
+            let account = islet::core::accounts::Account {
+                id: "microsoft:00000000-0000-0000-0000-000000000001".into(),
+                provider: islet::core::accounts::AccountProvider::Microsoft,
+                username: "Audit".into(),
+                uuid: "00000000-0000-0000-0000-000000000001".into(),
+                xuid: None,
+                ownership: Some(true),
+                skin_url: None,
+                skin_slim: false,
+                created_at: 0,
+            };
             let java = JavaInstallation {
                 path: "not-spawned".into(),
                 major: 8,

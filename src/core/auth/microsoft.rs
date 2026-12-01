@@ -690,8 +690,6 @@ pub async fn complete_login(
         skin_url,
         skin_slim,
         created_at: now_millis(),
-        server: None,
-        server_name: None,
     };
     let session = MinecraftSession {
         username: account.username.clone(),

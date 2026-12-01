@@ -9,7 +9,7 @@ import { Button, Chip, Notice, SectionTitle, Status } from "../components/ui";
 import { formatDate } from "../lib/format";
 import { item, stagger } from "../lib/motion";
 import { Toolbar } from "../layout/Shell";
-import { useActiveAccount, useHasOwner, usePick, useStore } from "../store";
+import { useActiveAccount, usePick, useStore } from "../store";
 import { t } from "../lib/i18n";
 
 export function AccountsPage() {
@@ -24,10 +24,9 @@ export function AccountsPage() {
     openSettings: s.openSettings,
   }));
   const active = useActiveAccount();
-  const owner = useHasOwner();
 
   const ready = s.loginConfigured;
-  const microsoft = [
+  const options: { icon: IconName; title: string; text: string; primary?: boolean; tag?: string; disabled?: boolean; onClick: () => void }[] = [
     {
       icon: "shield" as IconName,
       title: t("微软账号", "Microsoft account"),
@@ -46,23 +45,6 @@ export function AccountsPage() {
       onClick: () => (ready ? void s.startLogin("device") : s.openSettings("login")),
     },
   ];
-  const offline = {
-    icon: "user" as IconName,
-    title: t("离线账号", "Offline account"),
-    text: owner ? t("单人游戏和局域网", "Singleplayer and LAN") : t("先登录一个拥有 Java 版的微软账号", "Sign in a Microsoft account that owns Java Edition first"),
-    tag: owner ? undefined : t("需正版", "Needs ownership"),
-    disabled: !owner,
-    onClick: () => s.openModal({ kind: "addOffline" }),
-  };
-  const thirdParty = {
-    icon: "globe" as IconName,
-    title: t("外置登录", "Third-party sign-in"),
-    text: owner ? t("LittleSkin 等皮肤站与统一通行证", "Skin sites like LittleSkin and Nide8") : t("先登录一个拥有 Java 版的微软账号", "Sign in a Microsoft account that owns Java Edition first"),
-    tag: owner ? undefined : t("需正版", "Needs ownership"),
-    disabled: !owner,
-    onClick: () => s.openModal({ kind: "addYggdrasil" }),
-  };
-  const options: { icon: IconName; title: string; text: string; primary?: boolean; tag?: string; disabled?: boolean; onClick: () => void }[] = [...microsoft, offline, thirdParty];
 
   return (
     <>
@@ -122,7 +104,7 @@ export function AccountsPage() {
                   ))}
                 </div>
                 <p className="fine-print">
-                  {t("微软登录在官方页面完成，密码不经过启动器。使用离线或外置账号前需先登录一个拥有 Java 版的微软账号。", "Sign-in happens on Microsoft's page; the launcher never sees your password. Offline and third-party accounts require a signed-in Java Edition account.")}
+                  {t("微软登录在官方页面完成，密码不经过启动器，启动前会校验 Minecraft Java 版正版拥有权。", "Sign-in happens on Microsoft's official page; the launcher never sees your password and verifies Minecraft: Java Edition ownership before launching.")}
                 </p>
               </section>
             </motion.aside>
@@ -133,15 +115,8 @@ export function AccountsPage() {
   );
 }
 
-function providerLabel(account: Account): string {
-  if (account.provider === "microsoft") return t("微软", "Microsoft");
-  if (account.provider === "yggdrasil") return account.serverName ? t(`外置 · ${account.serverName}`, `Third-party · ${account.serverName}`) : t("外置", "Third-party");
-  return t("离线", "Offline");
-}
-
 function AccountCard({ account, active }: { account: Account; active: boolean }) {
   const s = usePick((s) => ({ mutate: s.mutate, openModal: s.openModal, copy: s.copy }));
-  const owner = useHasOwner();
   return (
     <motion.div
       layout="position"
@@ -155,9 +130,8 @@ function AccountCard({ account, active }: { account: Account; active: boolean })
       <div className="col fill gap-4">
         <div className="row">
           <span className="account-name">{account.username}</span>
-          <Chip>{providerLabel(account)}</Chip>
+          <Chip>{t("微软", "Microsoft")}</Chip>
           {account.ownership === false && <Status tone="warn">{t("未拥有 Java 版", "Doesn't own Java Edition")}</Status>}
-          {account.provider !== "microsoft" && !owner && <Status tone="warn">{t("需先登录微软账号", "Needs a Microsoft sign-in")}</Status>}
         </div>
         {/* The UUID is for whitelists and support, a click away rather than on show. */}
         <span className="account-meta">
@@ -195,15 +169,13 @@ function Profile({ account }: { account: Account }) {
         <span className="profile-label">{t("正在使用", "Signed in as")}</span>
         <div className="row gap-12">
           <span className="profile-name truncate">{account.username}</span>
-          <span className="profile-kind">{account.provider === "microsoft" ? t("微软账号", "Microsoft account") : account.provider === "yggdrasil" ? (account.serverName ?? t("外置账号", "Third-party account")) : t("离线账号", "Offline account")}</span>
+          <span className="profile-kind">{t("微软账号", "Microsoft account")}</span>
         </div>
-        {true && (
-          <div className="row" style={{ marginTop: 6 }}>
-            <Button size="sm" variant="hero" icon="image" onClick={() => useStore.getState().openModal({ kind: "skin", accountId: account.id })}>
-              {account.provider === "microsoft" ? t("皮肤与披风", "Skin & cape") : t("更换皮肤", "Change skin")}
-            </Button>
-          </div>
-        )}
+        <div className="row" style={{ marginTop: 6 }}>
+          <Button size="sm" variant="hero" icon="image" onClick={() => useStore.getState().openModal({ kind: "skin", accountId: account.id })}>
+            {t("皮肤与披风", "Skin & cape")}
+          </Button>
+        </div>
       </div>
     </motion.section>
   );

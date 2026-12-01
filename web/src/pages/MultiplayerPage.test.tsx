@@ -52,19 +52,19 @@ describe("MultiplayerPage LAN discovery & offline host hints", () => {
       instances: [makeInstance()],
       accounts: [
         {
-          id: "offline:steve",
-          provider: "offline",
-          username: "Steve",
+          id: "microsoft:00000000-0000-0000-0000-000000000001",
+          provider: "microsoft",
+          username: "Alex_Builds",
           uuid: "00000000-0000-0000-0000-000000000001",
           xuid: null,
-          ownership: null,
+          ownership: true,
           skinUrl: null,
           createdAt: 0,
         },
       ],
       settings: {
         ...useStore.getState().settings,
-        activeAccountId: "offline:steve",
+        activeAccountId: "microsoft:00000000-0000-0000-0000-000000000001",
         activeInstanceId: "world-1",
       },
     });
@@ -97,7 +97,7 @@ describe("MultiplayerPage LAN discovery & offline host hints", () => {
     expect((screen.getByLabelText(t("游戏端口", "Game port")) as HTMLInputElement).value).toBe("51234");
   });
 
-  it("shows CustomLAN / online-mode hint when hosting a room with an offline account", () => {
+  it("renders active room code and health checks when hosting a room", () => {
     useP2p.setState({
       status: {
         active: true,
@@ -105,7 +105,7 @@ describe("MultiplayerPage LAN discovery & offline host hints", () => {
         download: null,
         role: "host",
         code: "U/AAAA-BBBB-CCCC-DDDD",
-        hostname: "Steve",
+        hostname: "Alex_Builds",
         gamePort: 51234,
         address: null,
         uptimeSeconds: 12,
@@ -123,7 +123,8 @@ describe("MultiplayerPage LAN discovery & offline host hints", () => {
     });
 
     render(<MultiplayerPage />);
-    expect(screen.getByText(/CustomLAN/)).toBeTruthy();
     expect(screen.getByText("U/AAAA-BBBB-CCCC-DDDD")).toBeTruthy();
+    expect(screen.getByText("已对局域网开放（端口 51234）")).toBeTruthy();
+    expect(screen.queryByText(/CustomLAN/)).toBeNull();
   });
 });

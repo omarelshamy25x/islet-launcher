@@ -128,8 +128,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ))?;
         println!("PASS {result}");
     } else if action == "launch" {
-        svc.add_offline_account("AcceptanceUser")?;
-        svc.launch_instance(&instance.id, None, None, false)?;
+        let owner = islet::core::accounts::Account {
+            id: "microsoft:00000000-0000-0000-0000-000000000001".into(),
+            provider: islet::core::accounts::AccountProvider::Microsoft,
+            username: "AcceptanceUser".into(),
+            uuid: "00000000-0000-0000-0000-000000000001".into(),
+            xuid: None,
+            ownership: Some(true),
+            skin_url: None,
+            skin_slim: false,
+            created_at: 0,
+        };
+        svc.accounts.upsert(owner.clone())?;
+        svc.set_active_account(Some(owner.id))?;
+        svc.launch_instance(&instance.id, None, None, true)?;
         let deadline = Instant::now() + Duration::from_secs(90);
         let mut ready = false;
         let mut stopped = false;

@@ -221,9 +221,8 @@ export function createLaunchSlice(set: SliceSet, get: SliceGet): Pick<Actions, L
           const instance = store.instances.find((i) => i.id === id);
           const bound = instance?.accountId && store.accounts.some((a) => a.id === instance.accountId) ? instance.accountId : store.settings.activeAccountId;
           const account = store.accounts.find((a) => a.id === bound);
-          // A Microsoft account signs in right here and the game starts after;
-          // others sign in on the Accounts page, with their server's password.
-          if (account?.provider !== "microsoft" || !store.loginConfigured) return store.setPage("accounts");
+          // Sign in right here and start the game right after once OAuth succeeds.
+          if (!account || !store.loginConfigured) return store.setPage("accounts");
           set({ launchAfterLogin: id });
           void store.startLogin("browser");
         },

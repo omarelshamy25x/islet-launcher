@@ -1,7 +1,5 @@
-pub mod local_skin;
 pub mod microsoft;
 pub mod offline;
-pub mod yggdrasil;
 
 use serde::{Deserialize, Serialize};
 
@@ -15,7 +13,7 @@ pub struct MinecraftSession {
     pub uuid: String,
     pub access_token: String,
     pub xuid: Option<String>,
-    /// "msa" for Microsoft accounts, "legacy" for offline accounts.
+    /// "msa" for online Microsoft sessions, "legacy" for verified-owner singleplayer outage fallback.
     pub user_type: String,
 }
 

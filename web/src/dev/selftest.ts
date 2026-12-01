@@ -2,7 +2,7 @@
 // real Rust backend. Enabled by VITE_SELFTEST=1 in a dev server; results go to
 // the launcher log under target "web". Run it against a scratch data
 // directory (MC_LAUNCHER_DATA_DIR): it creates and removes an instance and an
-// offline account, but downloads no game files.
+// settings, but downloads no game files.
 
 import { backend, call, toError } from "../api/backend";
 import type { Instance, LauncherEvent, Snapshot } from "../api/types";
@@ -82,24 +82,6 @@ export async function run() {
     const r = (await event).data.result;
     expect("Ok" in r, "Err" in r ? r.Err.message : "");
     return `${(r as { Ok: unknown[] }).Ok.length} fabric versions`;
-  });
-
-  await step("add_offline_account / remove_account", async () => {
-    // Offline accounts need an owning Microsoft account; without one the
-    // core refuses, which is what to check then.
-    if (!initial.accounts.some((a) => a.provider === "microsoft" && a.ownership === true)) {
-      const refused = await call<Snapshot>("add_offline_account", { username: "SelfTest" }).then(() => null, (error: { code?: string }) => error.code);
-      expect(refused === "owner_required", `expected owner_required, got ${refused}`);
-      return "refused without an owner";
-    }
-    const added = await call<Snapshot>("add_offline_account", { username: "SelfTest" });
-    const account = added.accounts.find((a) => a.username === "SelfTest");
-    expect(account, "account not added");
-    expect(added.settings.activeAccountId === account!.id, "new account not active");
-    const removed = await call<Snapshot>("remove_account", { id: account!.id });
-    expect(!removed.accounts.some((a) => a.id === account!.id), "account not removed");
-    if (initial.settings.activeAccountId) await call("set_active_account", { id: initial.settings.activeAccountId });
-    return `uuid ${account!.uuid}`;
   });
 
   await step("create_instance (fabric)", async () => {

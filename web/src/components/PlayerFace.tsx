@@ -6,7 +6,7 @@ import { cssBackgroundUrl, safeHttpsUrl } from "../lib/sanitize";
 
 // A player is shown by their face, the 8×8 front of the head on their skin,
 // as the game and every launcher show them. Microsoft accounts use their
-// real skin; offline accounts (and skins that fail to load) get an original
+// real skin; accounts without a skin (or whose skin fails to load) get an original
 // face generated from the name, so it stays the same across launches and
 // already shows while the name is typed.
 

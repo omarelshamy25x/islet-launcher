@@ -3,6 +3,7 @@
 // ships in the Tauri window.
 
 import type { Backend } from "./backend";
+import { t } from "../lib/i18n";
 import type {
   Account,
   GameOptions,
@@ -35,7 +36,7 @@ const settings: Settings = {
   autoChinese: true,
   javaPath: null,
   theme: "system",
-  activeAccountId: "offline:steve",
+  activeAccountId: "ms:alex",
   activeInstanceId: "i-survival",
   launch: { jvmArgs: "", gameArgs: "", windowWidth: null, windowHeight: null, env: "", wrapper: "", preLaunch: "", postExit: "" },
   curseforgeKey: "",
@@ -55,19 +56,18 @@ const settings: Settings = {
 };
 
 let accounts: Account[] = [
-  account("offline:steve", "offline", "Steve", "8667ba71-b85a-4004-af54-457a9734eed7"),
   account("ms:alex", "microsoft", "Alex_Builds", "ec561538-f3fd-461d-aff5-086b22154bce"),
 ];
 
 const projectDefaults = { motd: "", maxPlayers: 20, difficulty: 2, gamemode: 0, pvp: true, whitelist: false, onlineMode: true, port: 25565, memoryMb: 0, seed: "" };
 
 let instances: Instance[] = [
-  instance("i-survival", "生存 1.21", "1.21.4", "fabric", true, now - 2 * HOUR),
-  { ...instance("i-skyblock", "空岛整合包", "1.20.1", "fabric", false, null), group: "整合包" },
-  instance("i-vanilla", "原版 26.3", "26.3", "vanilla", true, now - 50 * HOUR),
-  { ...instance("i-create", "机械动力", "1.20.1", "forge", true, now - 9 * 24 * HOUR), favorite: true, group: "整合包" },
-  { ...instance("s-paper", "朋友们的生存服", "1.21.4", "paper", false, null), server: { ...projectDefaults, motd: "欢迎来玩" } },
-  { ...instance("s-fabric", "模组服", "1.21.1", "fabric", false, null), loaderVersion: "0.16.10", server: { ...projectDefaults } },
+  instance("i-survival", t("生存 1.21", "Survival 1.21"), "1.21.4", "fabric", true, now - 2 * HOUR),
+  { ...instance("i-skyblock", t("空岛整合包", "Skyblock"), "1.20.1", "fabric", false, null), group: t("整合包", "Modpacks") },
+  instance("i-vanilla", t("原版 26.3", "Vanilla 26.3"), "26.3", "vanilla", true, now - 50 * HOUR),
+  { ...instance("i-create", t("机械动力", "Create"), "1.20.1", "forge", true, now - 9 * 24 * HOUR), favorite: true, group: t("整合包", "Modpacks") },
+  { ...instance("s-paper", t("朋友们的生存服", "Friends' Survival"), "1.21.4", "paper", false, null), server: { ...projectDefaults, motd: t("欢迎来玩", "Welcome") } },
+  { ...instance("s-fabric", t("模组服", "Modded Server"), "1.21.1", "fabric", false, null), loaderVersion: "0.16.10", server: { ...projectDefaults } },
 ];
 
 const plugins: LocalMod[] = [
@@ -87,15 +87,15 @@ function demoIcon(a: string, b: string): string {
 
 const DEMO_CATALOG: Record<"mod" | "resourcepack" | "shader", { slug: string; title: string; description: string; downloads: number; icon?: [string, string]; categories?: string[] }[]> = {
   mod: [
-    { slug: "sodium", title: "Sodium", description: "现代化的渲染引擎，大幅提升帧率并修复光照问题。", downloads: 98_000_000, icon: ["#7fb238", "#3f7d31"] },
-    { slug: "lithium", title: "Lithium", description: "无需修改玩法即可优化游戏逻辑、物理和区块加载。", downloads: 54_000_000, icon: ["#e3c47f", "#8a6a3a"] },
-    { slug: "iris", title: "Iris Shaders", description: "兼容 OptiFine 光影包，与 Sodium 一起使用。", downloads: 61_000_000, icon: ["#9b6bd6", "#3a2a5a"] },
-    { slug: "modmenu", title: "Mod Menu", description: "在游戏内查看已安装的模组并修改配置。", downloads: 72_000_000 },
-    { slug: "jei", title: "Just Enough Items", description: "物品与合成配方查询。", downloads: 310_000_000, icon: ["#c0473a", "#f1e7d6"] },
-    { slug: "xaeros-minimap", title: "Xaero's Minimap", description: "保持原版风格的小地图。", downloads: 88_000_000 },
-    { slug: "appleskin", title: "AppleSkin", description: "显示食物饱和度和饥饿值的改进。", downloads: 45_000_000, icon: ["#c0473a", "#7fb238"] },
-    { slug: "create", title: "Create", description: "机械动力：用旋转动力和机械组件建造自动化装置。", downloads: 120_000_000, icon: ["#c8703f", "#5b3a2f"] },
-    { slug: "fabric-api", title: "Fabric API", description: "大多数 Fabric 模组需要的基础前置库。", downloads: 260_000_000, icon: ["#d9c69c", "#5d5242"] },
+    { slug: "sodium", title: "Sodium", description: t("现代化的渲染引擎，大幅提升帧率并修复光照问题。", "A modern rendering engine that boosts frame rates and fixes lighting."), downloads: 98_000_000, icon: ["#7fb238", "#3f7d31"] },
+    { slug: "lithium", title: "Lithium", description: t("无需修改玩法即可优化游戏逻辑、物理和区块加载。", "Faster game logic, physics and chunk loading, with no gameplay changes."), downloads: 54_000_000, icon: ["#e3c47f", "#8a6a3a"] },
+    { slug: "iris", title: "Iris Shaders", description: t("兼容 OptiFine 光影包，与 Sodium 一起使用。", "Runs OptiFine shader packs, alongside Sodium."), downloads: 61_000_000, icon: ["#9b6bd6", "#3a2a5a"] },
+    { slug: "modmenu", title: "Mod Menu", description: t("在游戏内查看已安装的模组并修改配置。", "See your mods and change their settings in game."), downloads: 72_000_000 },
+    { slug: "jei", title: "Just Enough Items", description: t("物品与合成配方查询。", "Look up items and recipes."), downloads: 310_000_000, icon: ["#c0473a", "#f1e7d6"] },
+    { slug: "xaeros-minimap", title: "Xaero's Minimap", description: t("保持原版风格的小地图。", "A minimap that keeps the vanilla look."), downloads: 88_000_000 },
+    { slug: "appleskin", title: "AppleSkin", description: t("显示食物饱和度和饥饿值的改进。", "Shows food saturation and exhaustion on the HUD."), downloads: 45_000_000, icon: ["#c0473a", "#7fb238"] },
+    { slug: "create", title: "Create", description: t("机械动力：用旋转动力和机械组件建造自动化装置。", "Build contraptions and automation with rotational power."), downloads: 120_000_000, icon: ["#c8703f", "#5b3a2f"] },
+    { slug: "fabric-api", title: "Fabric API", description: t("大多数 Fabric 模组需要的基础前置库。", "Core library required by most Fabric mods."), downloads: 260_000_000, icon: ["#d9c69c", "#5d5242"] },
   ],
   resourcepack: [
     { slug: "fresh-animations", title: "Fresh Animations", description: "让生物动起来：更生动的走路、呼吸和表情动画。", downloads: 19_000_000, icon: ["#86b84c", "#2e5a3e"] },
@@ -201,10 +201,10 @@ function snapshot(): Snapshot {
 // ----- multiplayer, screenshots and game options ------------------------------
 
 let servers: Omit<ServerEntry, "index">[] = [
-  { name: "方块小镇", address: "play.blocktown.cn", icon: demoIcon("#7fb238", "#2a5034") },
-  { name: "朋友的生存服", address: "192.168.1.20:25565", icon: null },
+  { name: t("方块小镇", "Blocktown"), address: "play.blocktown.cn", icon: demoIcon("#7fb238", "#2a5034") },
+  { name: t("朋友的生存服", "Friends' survival"), address: "192.168.1.20:25565", icon: null },
   { name: "Hypixel", address: "mc.hypixel.net", icon: demoIcon("#f2cf4a", "#c0473a") },
-  { name: "旧的测试服", address: "old.example.net", icon: null },
+  { name: t("旧的测试服", "Old test server"), address: "old.example.net", icon: null },
 ];
 
 const span = (text: string, color: string | null = null, bold = false) => ({ text, color, bold, italic: false, underlined: false, strikethrough: false, obfuscated: false });
@@ -216,8 +216,8 @@ const serverStatus: Record<string, ServerStatus | null> = {
     protocol: 769,
     online: 27,
     max: 120,
-    players: ["Steve", "Alex_Builds", "小麦", "RedstoneKid", "Notch_fan"],
-    motd: [span("方块小镇 ", "#55ff55", true), span("· 纯净生存 · 每周活动", "#ffffff"), span("\n万圣节南瓜大赛进行中！", "#ffaa00")],
+    players: ["Alex_Builds", "Builder", "Wheat", "RedstoneKid"],
+    motd: [span(t("方块小镇 ", "Blocktown "), "#55ff55", true), span(t("· 纯净生存 · 每周活动", "· Vanilla survival · Weekly events"), "#ffffff"), span(t("\n万圣节南瓜大赛进行中！", "\nSeasonal build contest is on!"), "#ffaa00")],
     favicon: null,
   },
   "192.168.1.20:25565": {
@@ -340,23 +340,23 @@ function p2pStatus() {
   const download = p2pPrepStart === null ? null : { done: Math.min(P2P_SIZE, Math.round(((Date.now() - p2pPrepStart) / 3200) * P2P_SIZE)), total: P2P_SIZE };
   if (!p2pRoom) return { active: false, preparing: p2pPrepStart !== null, download, role: null, code: null, hostname: "", gamePort: 0, address: null, uptimeSeconds: 0, health: null, world: null, members: [], notice: null };
   const e = (Date.now() - p2pRoom.started) / 1000;
-  const core = p2pCheck("core", "good", "联机组件", "EasyTier 2.6.4 运行中");
-  const nodes = e < 4 ? p2pCheck("nodes", "starting", "共享节点", "正在连接共享节点…") : p2pCheck("nodes", "good", "共享节点", "已连接 3 个，最快 38 ms");
-  const nat = e < 4 ? p2pCheck("nat", "starting", "NAT 类型", "正在检测…") : p2pCheck("nat", "good", "NAT 类型", "端口限制锥形 NAT，通常可以直连");
-  const world = e < 4 ? null : { motd: "Steve - 生存之地", online: 1 + (e >= 9 ? 1 : 0) + (e >= 16 ? 1 : 0), max: 8, version: "1.20.1", latencyMs: p2pRoom.role === "host" ? 1 : 31 };
-  const alex = { name: "Alex", ip: "10.126.126.2", host: false, direct: true, latencyMs: 24, level: "good", detail: "直连 · 24 ms · 丢包 0%" };
-  const builder = { name: "Builder", ip: "10.126.126.3", host: false, direct: false, latencyMs: 132, level: "fair", detail: "中转 · 132 ms · 丢包 1%" };
+  const core = p2pCheck("core", "good", t("联机组件", "Networking"), t("EasyTier 2.6.4 运行中", "EasyTier 2.6.4 running"));
+  const nodes = e < 4 ? p2pCheck("nodes", "starting", t("共享节点", "Shared nodes"), t("正在连接共享节点…", "Connecting to shared nodes…")) : p2pCheck("nodes", "good", t("共享节点", "Shared nodes"), t("已连接 3 个，最快 38 ms", "3 connected, fastest 38 ms"));
+  const nat = e < 4 ? p2pCheck("nat", "starting", t("NAT 类型", "NAT type"), t("正在检测…", "Checking…")) : p2pCheck("nat", "good", t("NAT 类型", "NAT type"), t("端口限制锥形 NAT，通常可以直连", "Port-restricted cone NAT, usually direct"));
+  const world = e < 4 ? null : { motd: t("Alex_Builds - 生存之地", "Alex_Builds - New World"), online: 1 + (e >= 9 ? 1 : 0) + (e >= 16 ? 1 : 0), max: 8, version: "1.21.4", latencyMs: p2pRoom.role === "host" ? 1 : 31 };
+  const alex = { name: "Builder", ip: "10.126.126.2", host: false, direct: true, latencyMs: 24, level: "good", detail: t("直连 · 24 ms · 丢包 0%", "direct · 24 ms · 0% loss") };
+  const builder = { name: "Redstone", ip: "10.126.126.3", host: false, direct: false, latencyMs: 132, level: "fair", detail: t("中转 · 132 ms · 丢包 1%", "relayed · 132 ms · 1% loss") };
   let checks;
   let players: (typeof alex)[] = [];
   let level: string;
   let summary: string;
   if (p2pRoom.role === "host") {
     players = e >= 16 ? [alex, builder] : e >= 9 ? [alex] : [];
-    const game = e < 4 ? p2pCheck("game", "starting", "游戏世界", "正在检查游戏…") : p2pCheck("game", "good", "游戏世界", `已对局域网开放（端口 ${p2pRoom.port}）`);
-    const who = players.length === 0 ? p2pCheck("players", "idle", "玩家", "还没有人加入，把房间码发给好友吧。") : p2pCheck("players", players.length > 1 ? "fair" : "good", "玩家", players.length > 1 ? "2 人已连接，其中 1 人走中转" : "1 人已连接");
+    const game = e < 4 ? p2pCheck("game", "starting", t("游戏世界", "Game world"), t("正在检查游戏…", "Checking game…")) : p2pCheck("game", "good", t("游戏世界", "Game world"), t(`已对局域网开放（端口 ${p2pRoom.port}）`, `Open to LAN (port ${p2pRoom.port})`));
+    const who = players.length === 0 ? p2pCheck("players", "idle", t("玩家", "Players"), t("还没有人加入，把房间码发给好友吧。", "No one has joined yet; share the room code with friends.")) : p2pCheck("players", players.length > 1 ? "fair" : "good", t("玩家", "Players"), players.length > 1 ? t("2 人已连接，其中 1 人走中转", "2 connected, 1 relayed") : t("1 人已连接", "1 connected"));
     checks = [core, nodes, nat, game, who];
     level = e < 4 ? "starting" : players.length > 1 ? "fair" : "good";
-    summary = e < 4 ? "正在连接共享节点…" : players.length > 1 ? "可以联机。玩家：2 人已连接，其中 1 人走中转" : players.length ? "1 位玩家已连接，一切正常" : "房间已就绪，等待玩家加入";
+    summary = e < 4 ? t("正在连接共享节点…", "Connecting to shared nodes…") : players.length > 1 ? t("可以联机。玩家：2 人已连接，其中 1 人走中转", "Ready to play. 2 players connected, 1 relayed") : players.length ? t("1 位玩家已连接，一切正常", "1 player connected, all good") : t("房间已就绪，等待玩家加入", "Room ready, waiting for players");
   } else {
     const lost = /^(U\/)?ZZZZ/.test(p2pRoom.code);
     const found = !lost && e >= 3;
@@ -423,14 +423,6 @@ const commands: Record<string, (args: any) => unknown> = {
   frontend_log: ({ message }) => console.info(message),
   login_configured: () => settings.clientId !== "",
   update_settings: ({ settings: next }) => (Object.assign(settings, next), snapshot()),
-  add_offline_account: ({ username }) => {
-    if (!accounts.some((a) => a.provider === "microsoft" && a.ownership === true)) return fail("需要先登录一个拥有 Minecraft Java 版的微软账号。", "owner_required");
-    if (!/^\S{1,16}$/.test(username)) return fail("用户名不能超过 16 个字符，也不能包含空格");
-    const id = `offline:${username.toLowerCase()}`;
-    accounts = [...accounts.filter((a) => a.id !== id), account(id, "offline", username, crypto.randomUUID())];
-    settings.activeAccountId = id;
-    return snapshot();
-  },
   remove_account: ({ id }) => {
     accounts = accounts.filter((a) => a.id !== id);
     if (settings.activeAccountId === id) settings.activeAccountId = accounts[0]?.id ?? null;
@@ -463,16 +455,20 @@ const commands: Record<string, (args: any) => unknown> = {
     diagnoses: [
       {
         kind: "javaVersion",
-        title: "需要 Java 21",
-        detail:
+        title: t("需要 Java 21", "Needs Java 21"),
+        detail: t(
           "游戏或模组中有用 Java 21 编译的类（class file version 65），当前使用的 Java 版本太低。准备 Java 21 后，启动器会把它设为该世界使用的 Java。",
+          "The game or a mod has classes built for Java 21 (class file version 65), and the Java in use is too old. Get Java 21; the launcher will set it for this world.",
+        ),
         fix: { kind: "useJava", major: 21 },
       },
       {
         kind: "missingMod",
-        title: "缺少前置模组 fabric-api",
-        detail:
+        title: t("缺少前置模组 fabric-api", "Missing dependency fabric-api"),
+        detail: t(
           "世界缺少模组 fabric-api 或它的必需依赖，游戏在解析模组时停止加载。请在下载模组页搜索并安装 fabric-api，然后重新启动。",
+          "The world is missing the mod fabric-api or one of its required dependencies, so loading stopped. Search for and install fabric-api on the Download tab, then start again.",
+        ),
         fix: { kind: "installMod", query: "fabric-api" },
       },
     ],
@@ -696,9 +692,9 @@ const commands: Record<string, (args: any) => unknown> = {
     return { ...gameOptions };
   },
   list_worlds: () => ({ quickPlay: true, worlds: [
-    { folder: "新的世界", name: "新的世界", bytes: 48_200_000, modifiedMs: now - 2 * HOUR, icon: null },
-    { folder: "机械工厂", name: "机械工厂", bytes: 212_500_000, modifiedMs: now - 3 * 24 * HOUR, icon: null },
-    { folder: "生存岛 (1)", name: "生存岛", bytes: 9_800_000, modifiedMs: now - 40 * 24 * HOUR, icon: null },
+    { folder: "new-world", name: t("新的世界", "New World"), bytes: 48_200_000, modifiedMs: now - 2 * HOUR, icon: null },
+    { folder: "create-factory", name: t("机械工厂", "Create Factory"), bytes: 212_500_000, modifiedMs: now - 3 * 24 * HOUR, icon: null },
+    { folder: "survival-island", name: t("生存岛", "Survival Island"), bytes: 9_800_000, modifiedMs: now - 40 * 24 * HOUR, icon: null },
   ] }),
   list_datapacks: () => [
     { name: "VanillaTweaks.zip", bytes: 84_000, folder: false, description: "原版增强：更多合成与小功能" },
@@ -755,10 +751,6 @@ const commands: Record<string, (args: any) => unknown> = {
   ],
   change_skin: () => snapshot(),
   set_cape: () => undefined,
-  login_yggdrasil: ({ username }) => {
-    if (!accounts.some((a) => a.provider === "microsoft" && a.ownership === true)) return fail("需要先登录一个拥有 Minecraft Java 版的微软账号。", "owner_required");
-    return { profiles: username === "multi" ? [{ id: "a", name: "Alex_Skin" }, { id: "b", name: "Builder" }] : null, snapshot: snapshot() };
-  },
   check_update: () => null,
   update_source: () => false,
   install_update: () => "更新包已下载并校验，已在文件夹中显示。",
@@ -786,7 +778,7 @@ const commands: Record<string, (args: any) => unknown> = {
   // A world is open to LAN only while a game runs.
   p2p_detect_lan: async () => {
     await sleep(1400);
-    return running.size > 0 ? [{ motd: "Steve - 生存之地", port: 51234 }] : [];
+    return running.size > 0 ? [{ motd: t("Alex_Builds - 生存之地", "Alex_Builds - New World"), port: 51234 }] : [];
   },
   p2p_host: async ({ port, name }) => {
     if (!port) return fail("请填写游戏显示的局域网端口。");
@@ -932,6 +924,11 @@ const commands: Record<string, (args: any) => unknown> = {
       if (failure) {
         const message = failure === "auth_expired" ? "登录已过期，请重新登录。" : "连不上登录服务器。可以先以离线身份玩单人游戏，存档和进度都在；联机服务器要等网络恢复。";
         emit({ type: "launchError", data: { instanceId: id, error: { code: failure, message, detail: null } } });
+        return;
+      }
+      if (localStorage.getItem("mockCrash") === "1") {
+        emit({ type: "launchStarted", data: { instanceId: id, pid: 4242 } });
+        later(200, () => emit({ type: "launchExit", data: { instanceId: id, code: 1, success: false } }));
         return;
       }
       emit({ type: "launchStarted", data: { instanceId: id, pid: 4242 } });

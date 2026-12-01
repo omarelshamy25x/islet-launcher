@@ -13,7 +13,7 @@ import { Sidebar, StatusBar, WindowBar } from "./layout/Shell";
 import { pageIn } from "./lib/motion";
 import { isMac } from "./lib/platform";
 import { EnterWorld } from "./overlays/EnterWorld";
-import { AddOffline, DeleteAccount, DeleteInstance, LoginOverlay, LogsPanel, QuitConfirm, RecycleBin, StopGame } from "./overlays/Dialogs";
+import { DeleteAccount, DeleteInstance, LoginOverlay, LogsPanel, QuitConfirm, RecycleBin, StopGame } from "./overlays/Dialogs";
 import { ShotViewer } from "./overlays/Screenshots";
 import { HomePage } from "./pages/HomePage";
 import { useP2pPolling } from "./lib/p2p";
@@ -38,7 +38,6 @@ const ExportPack = lazy(() => import("./overlays/ExportPack").then((m) => ({ def
 const ExportServer = lazy(() => import("./overlays/ExportServer").then((m) => ({ default: m.ExportServer })));
 const ConfigDialog = lazy(() => import("./overlays/ConfigDialog").then((m) => ({ default: m.ConfigDialog })));
 const SaveDialog = lazy(() => import("./overlays/SaveDialog").then((m) => ({ default: m.SaveDialog })));
-const AddYggdrasil = lazy(() => import("./overlays/AccountDialogs").then((m) => ({ default: m.AddYggdrasil })));
 const SkinDialog = lazy(() => import("./overlays/AccountDialogs").then((m) => ({ default: m.SkinDialog })));
 const TunnelDialog = lazy(() => import("./overlays/TunnelDialog").then((m) => ({ default: m.TunnelDialog })));
 const GroupDialog = lazy(() => import("./overlays/GroupDialog").then((m) => ({ default: m.GroupDialog })));
@@ -118,7 +117,6 @@ function Overlays() {
         )}
         {modal?.kind === "recycle" && <RecycleBin key="recycle" />}
         {modal?.kind === "deleteInstance" && <DeleteInstance key="delete-instance" instance={modal.instance} />}
-        {modal?.kind === "addOffline" && <AddOffline key="add-offline" />}
         {modal?.kind === "deleteAccount" && <DeleteAccount key="delete-account" account={modal.account} />}
         {modal?.kind === "quit" && <QuitConfirm key="quit" />}
         {modal?.kind === "stopGame" && <StopGame key={`stop-${modal.id}`} id={modal.id} />}
@@ -130,7 +128,6 @@ function Overlays() {
         {modal?.kind === "exportServer" && <ExportServer key="export-server" id={modal.id} />}
         {modal?.kind === "remote" && <RemoteServer key={`remote-${modal.id}`} id={modal.id} />}
         {modal?.kind === "serverMods" && <ServerModsDialog key={`server-mods-${modal.id}`} id={modal.id} address={modal.address} check={modal.check} offline={modal.offline} />}
-        {modal?.kind === "addYggdrasil" && <AddYggdrasil key="add-yggdrasil" />}
         {modal?.kind === "tunnel" && <TunnelDialog key={`tunnel-${modal.id}`} id={modal.id} />}
         {modal?.kind === "group" && <GroupDialog key={`group-${modal.id}`} id={modal.id} />}
         {modal?.kind === "skin" && <SkinDialog key={`skin-${modal.accountId}`} accountId={modal.accountId} />}

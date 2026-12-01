@@ -72,8 +72,6 @@ fn owner() -> Account {
         skin_url: None,
         skin_slim: false,
         created_at: 0,
-        server: None,
-        server_name: None,
     }
 }
 
@@ -133,14 +131,13 @@ fn install_play_and_host() {
     let services = AppServices::new(paths.clone(), sender).unwrap();
     let waiter = Waiter { runtime: tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap(), events };
 
-    // The game: install, start offline, wait for it to render, stop it.
-    // Offline accounts need an owning Microsoft account in the list first.
-    services.accounts.upsert(owner()).unwrap();
-    let (account, _) = services.add_offline_account("Islet_E2E").unwrap();
+    // The game: install, start in verified-owner offline fallback, wait for it to render, stop it.
+    let account = owner();
+    services.accounts.upsert(account.clone()).unwrap();
     services.set_active_account(Some(account.id)).unwrap();
     let vanilla = services.create_instance("E2E", VERSION, "release").unwrap();
     waiter.install(&services, &vanilla.id);
-    services.launch_instance(&vanilla.id, None, None, false).unwrap();
+    services.launch_instance(&vanilla.id, None, None, true).unwrap();
     let mut log = Vec::new();
     waiter.until("the game to render", Duration::from_secs(10 * 60), |event| match event {
         UiEvent::LaunchLog { line, .. } => {

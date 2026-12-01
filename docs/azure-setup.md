@@ -31,7 +31,7 @@ Mojang 只允许审核通过的 Azure 应用调用 Minecraft 登录接口（`log
 
 1. 打开 [aka.ms/mce-reviewappid](https://aka.ms/mce-reviewappid)，填写申请表：Client ID、Tenant ID（应用概览页的 Directory (tenant) ID）、启动器名称和网站、用途说明。
 2. 审核通常需要几天到几周，结果会发到申请邮箱。
-3. 通过前登录会在「换取 Minecraft 令牌」这一步失败；离线账号与外置登录均要求先登录拥有 Java 版的微软账号后才能添加和启动。
+3. 通过前登录会在「换取 Minecraft 令牌」这一步失败；草岛仅支持官方微软正版账号与所有权验证，不支持第三方替代认证或无正版离线登录。
 
 被拒绝时邮件不一定说明原因，可能的原因有：
 
@@ -53,7 +53,7 @@ Mojang 只允许审核通过的 Azure 应用调用 Minecraft 登录接口（`log
 |---|---|---|
 | `Azure Client ID 无效，或应用没有启用公开客户端` | Client ID 填错，或没有开启 public client flows | 检查 GUID，回到 Authentication 开启 Allow public client flows |
 | `redirect_uri` 不匹配 | Redirect URI 没有配置 `http://localhost/callback` | 在 Authentication 中添加 Mobile and desktop applications 平台和 `http://localhost/callback` |
-| `该微软账号未拥有 Minecraft Java 版` | 账号没有 Java 版拥有记录 | 换用拥有 Java 版的账号；离线账号不能用于正版在线服务器 |
+| `该微软账号未拥有 Minecraft Java 版` | 账号没有 Java 版拥有记录 | 换用拥有 Java 版的微软账号 |
 | `该微软账号还没有 Xbox 档案` | 微软账号未创建 Xbox 档案 | 先在 xbox.com 登录并创建档案 |
 | `儿童账号需要加入 Microsoft 家庭组` | 账号是儿童账号 | 由家庭组织者加入家庭组后再登录 |
 | 浏览器授权成功，但最后提示无法登录 Minecraft | Azure 应用还没有通过 Mojang AppID 审核 | 按上文申请审核，等待审核通过后即可使用 |

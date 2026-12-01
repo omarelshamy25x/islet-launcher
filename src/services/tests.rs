@@ -10,33 +10,31 @@ use crate::core::accounts::AccountProvider;
 use crate::core::{crash, platform};
 
 
-fn account(provider: AccountProvider) -> Account {
+fn account(ownership: Option<bool>) -> Account {
     Account {
         id: "microsoft:test".into(),
-        provider,
+        provider: AccountProvider::Microsoft,
         username: "Steve".into(),
         uuid: "00000000-0000-0000-0000-000000000001".into(),
         xuid: None,
-        ownership: Some(true),
+        ownership,
         skin_url: None,
         skin_slim: false,
         created_at: 0,
-        server: None,
-        server_name: None,
     }
 }
 
 #[test]
 fn unreachable_sign_in_offers_offline_play() {
-    let microsoft = account(AccountProvider::Microsoft);
+    let microsoft = account(Some(true));
     let down = AppError::detail("xbox", "Xbox 授权失败", "HTTP 503");
     assert_eq!(offer_offline(&microsoft, down).code(), "auth_offline");
     // Signing in again fixes these; playing offline would hide that.
     for code in ["auth_expired", "not_owned", "client_id", "keychain"] {
         assert_eq!(offer_offline(&microsoft, AppError::new(code, "x")).code(), code);
     }
-    let offline = account(AccountProvider::Offline);
-    assert_eq!(offer_offline(&offline, AppError::new("xbox", "x")).code(), "xbox");
+    let unowned = account(Some(false));
+    assert_eq!(offer_offline(&unowned, AppError::new("xbox", "x")).code(), "xbox");
 }
 
 #[tokio::test]

@@ -74,7 +74,6 @@ export type Modal =
   | { kind: "crash"; instanceId: string; code: number | null; analysis: CrashAnalysis }
   | { kind: "recycle" }
   | { kind: "deleteInstance"; instance: Instance }
-  | { kind: "addOffline" }
   | { kind: "palette" }
   /** `back` is the dialog to return to when the viewer closes. */
   | { kind: "shot"; id: string; name: string; back?: Modal }
@@ -90,7 +89,6 @@ export type Modal =
   | { kind: "remote"; id: string }
   /** The server about to be joined runs mods this world lacks. */
   | { kind: "serverMods"; id: string; address: string; check: ServerModCheck; offline: boolean }
-  | { kind: "addYggdrasil" }
   | { kind: "tunnel"; id: string }
   /** Which group a world sits in on the worlds page. */
   | { kind: "group"; id: string }

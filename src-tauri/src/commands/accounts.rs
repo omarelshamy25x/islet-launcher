@@ -1,4 +1,4 @@
-//! Account, Microsoft/Yggdrasil sign-in, skin, and cape commands.
+//! Account, Microsoft sign-in, skin, and cape commands.
 use std::path::PathBuf;
 
 use tauri::State;
@@ -17,26 +17,6 @@ pub async fn login_configured(state: State<'_, LauncherState>) -> CmdResult<bool
 }
 
 #[tauri::command]
-pub async fn add_offline_account(
-    state: State<'_, LauncherState>,
-    username: String,
-) -> CmdResult<LocalSnapshot> {
-    let services = state.services();
-    services
-        .add_offline_account(username.trim())
-        .map_err(fail)?;
-    Ok(services.snapshot())
-}
-
-#[derive(Debug, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct YggdrasilResult {
-    /// Characters to choose from; none when signed in.
-    pub profiles: Option<Vec<islet::core::auth::yggdrasil::GameProfile>>,
-    pub snapshot: LocalSnapshot,
-}
-
-#[tauri::command]
 pub async fn account_capes(state: State<'_, LauncherState>, id: String) -> CmdResult<Vec<islet::core::auth::microsoft::Cape>> {
     state.services().account_capes(&id).await.map_err(fail)
 }
@@ -51,20 +31,6 @@ pub async fn change_skin(state: State<'_, LauncherState>, id: String, path: Opti
 #[tauri::command]
 pub async fn set_cape(state: State<'_, LauncherState>, id: String, cape: Option<String>) -> CmdResult<()> {
     state.services().set_cape(&id, cape.as_deref()).await.map_err(fail)
-}
-
-/// Third-party login. The password is used for this request only.
-#[tauri::command]
-pub async fn login_yggdrasil(
-    state: State<'_, LauncherState>,
-    server: String,
-    username: String,
-    password: String,
-    profile: Option<String>,
-) -> CmdResult<YggdrasilResult> {
-    let services = state.services();
-    let profiles = services.login_yggdrasil(&server, &username, &password, profile.as_deref()).await.map_err(fail)?;
-    Ok(YggdrasilResult { profiles, snapshot: services.snapshot() })
 }
 
 #[tauri::command]

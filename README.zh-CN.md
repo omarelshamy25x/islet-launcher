@@ -100,7 +100,7 @@ Modrinth、CurseForge 一起搜，中文名也认得。前置自动带上，全�
 到[最新版本](https://github.com/saudademjj/islet-launcher/releases/latest)下载。安装包暂时没有代码签名，Windows 和 macOS 首次打开时会弹出安全提示，照着[安装说明](docs/INSTALL.md)操作即可。
 
 > [!NOTE]
-> 微软正版登录要等 Mojang 审核通过草岛的 AppID，目前正在审核，通过后不用更新就能用。所有启动方式（包含离线账号与外置登录）均须先登录一个拥有 Minecraft Java 版的微软账号完成正版校验。
+> 草岛仅通过官方 Microsoft OAuth 2.0 与 Xbox Live 登录，并在启动游戏前通过 Mojang 官方接口校验 Minecraft Java 版正版拥有权。发行版内置微软登录将在 Mojang 通过草岛的 AppID 审核后自动启用。
 
 ## 还有这些
 
@@ -112,7 +112,7 @@ Modrinth、CurseForge 一起搜，中文名也认得。前置自动带上，全�
 - **存档与地图**：玩完自动备份，也能手动备份、恢复、导入导出；从 CurseForge 下载地图；1.20 以上可以直接进入某个存档
 - **模组配置**：在启动器里直接改 `config/` 里的配置文件，每次保存前自动留一份旧版
 - **服务器**：和游戏里同一份列表，实时显示延迟，一键进服
-- **账号**：微软正版登录（启动前校验 Minecraft Java 版拥有权），验证正版后还支持离线账号（本地皮肤）、LittleSkin 等外置登录与统一通行证
+- **账号**：官方微软 OAuth 2.0（PKCE 与设备代码登录）+ Xbox Live 与 Minecraft Java 版正版所有权校验，支持官方皮肤上传与正版披风切换
 - **搬家**：把官方启动器、HMCL、PCL、Prism、MultiMC 里的游戏直接导进来
 - **顺手**：⌘K / Ctrl+K 命令面板、拖入文件安装、桌面快捷方式、Discord 状态
 - **隐私**：没有任何遥测，登录令牌只存在系统钥匙串里
@@ -134,7 +134,7 @@ npm run dev         # 只看界面：演示数据，浏览器打开 http://local
 
 ## 致谢
 
-[BMCLAPI](https://bmclapidoc.bangbang93.com/) 提供下载镜像 · [Modrinth](https://modrinth.com/) 与 [CurseForge](https://www.curseforge.com/) 提供模组和整合包 · [EasyTier](https://github.com/EasyTier/EasyTier) 支撑 P2P 联机 · [authlib-injector](https://github.com/yushijinhun/authlib-injector) 支持外置登录 · [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) 像素字体 · [mclo.gs](https://mclo.gs/) 日志分享 · [Tauri](https://tauri.app/)，以及 [THIRD-PARTY.md](docs/THIRD-PARTY.md) 里的所有开源项目
+[BMCLAPI](https://bmclapidoc.bangbang93.com/) 提供下载镜像 · [Modrinth](https://modrinth.com/) 与 [CurseForge](https://www.curseforge.com/) 提供模组和整合包 · [EasyTier](https://github.com/EasyTier/EasyTier) 支撑 P2P 联机 · [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) 像素字体 · [mclo.gs](https://mclo.gs/) 日志分享 · [Tauri](https://tauri.app/)，以及 [THIRD-PARTY.md](docs/THIRD-PARTY.md) 里的所有开源项目
 
 ## 许可
 

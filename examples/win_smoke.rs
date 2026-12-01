@@ -207,7 +207,19 @@ fn main() {
     println!("data root: {}", paths.root.display());
     let (tx, rx) = async_channel::unbounded();
     let services = AppServices::new(paths.clone(), tx).unwrap();
-    services.add_offline_account("Smoke").unwrap();
+    let owner = islet::core::accounts::Account {
+        id: "microsoft:00000000-0000-0000-0000-000000000001".into(),
+        provider: islet::core::accounts::AccountProvider::Microsoft,
+        username: "Smoke".into(),
+        uuid: "00000000-0000-0000-0000-000000000001".into(),
+        xuid: None,
+        ownership: Some(true),
+        skin_url: None,
+        skin_slim: false,
+        created_at: 0,
+    };
+    services.accounts.upsert(owner.clone()).unwrap();
+    services.set_active_account(Some(owner.id)).unwrap();
 
     services.load_versions(false);
     let latest = wait(&rx, Duration::from_secs(60), |e| match e {

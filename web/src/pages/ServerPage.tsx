@@ -472,7 +472,7 @@ function ProjectView({ project, bar }: { project: Instance; bar: HTMLDivElement 
           <div className="setting-row">
             <div className="col">
               <span className="setting-name">{t("正版验证", "Online mode")}</span>
-              <span className="field-hint">{t("关闭后离线账号可加入，但名称无验证", "Off lets offline accounts join without name checks")}</span>
+              <span className="field-hint">{t("验证加入玩家的 Minecraft 账号（建议开启）", "Verify joining players with Minecraft authentication (recommended)")}</span>
             </div>
             <Switch label={t("正版验证", "Online mode")} checked={form.onlineMode} onChange={(v) => set("onlineMode", v)} />
           </div>

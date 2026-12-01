@@ -12,8 +12,8 @@ use super::{
     AppServices, CrashAnalysis, InstancePaths, LaunchTarget, STOP_GRACE, UiEvent,
     instance_mod_count, load_version, lock, projects,
 };
-use crate::core::accounts::{Account, AccountProvider};
-use crate::core::auth::{offline, yggdrasil};
+use crate::core::accounts::Account;
+use crate::core::auth::offline;
 use crate::core::crash;
 use crate::core::error::{AppError, AppResult};
 use crate::core::instances::Instance;
@@ -285,10 +285,10 @@ impl AppServices {
     pub(super) fn host_uuid(&self, instance: &Instance, online_mode: bool) -> Option<String> {
         let account_id = instance.account_id.clone().filter(|id| self.accounts.get(id).is_some()).or_else(|| self.settings.get().active_account_id)?;
         let account = self.accounts.get(&account_id)?;
-        let uuid = match (online_mode, account.provider) {
-            (true, crate::core::accounts::AccountProvider::Microsoft) => account.uuid.replace('-', ""),
-            (true, _) => return None,
-            (false, _) => crate::core::auth::offline::offline_uuid(&account.username).replace('-', ""),
+        let uuid = if online_mode {
+            account.uuid.replace('-', "")
+        } else {
+            crate::core::auth::offline::offline_uuid(&account.username).replace('-', "")
         };
         let uuid = uuid::Uuid::parse_str(&uuid).ok()?;
         Some(uuid.hyphenated().to_string())
@@ -378,12 +378,9 @@ impl AppServices {
         target: LaunchTarget<'_>,
         offline: bool,
     ) -> AppResult<()> {
-        // Every launch requires a verified Microsoft account that owns
-        // Minecraft: Java Edition (either this account itself or an owning
-        // Microsoft account signed in alongside offline/third-party profiles).
-        if !self.accounts.has_owner()
-            || (account.provider == AccountProvider::Microsoft && !account.owns_game())
-        {
+        // Every launch requires a Microsoft account with verified Minecraft:
+        // Java Edition ownership.
+        if !account.owns_game() {
             return Err(crate::core::accounts::owner_required());
         }
         let session = if offline {
@@ -416,66 +413,14 @@ impl AppServices {
         )
         .await?;
         let launch_config = instance.launch.over(&settings.launch);
-        let mut jvm_args = launch::split_args(&launch_config.jvm_args)?;
-        // In offline fallback mode, skip third-party auth agents and metadata
-        // lookups so singleplayer starts without touching an unreachable server.
-        if !offline
-            && let Some(server_id) = account
-                .server
-                .as_deref()
-                .filter(|_| account.provider == AccountProvider::Yggdrasil)
-                .and_then(yggdrasil::nide8_server_id)
-        {
-            // 统一通行证 brings its own agent in place of authlib-injector.
-            let agent = yggdrasil::ensure_nide8_agent(&http, &self.paths).await?;
-            let mut agent_args = yggdrasil::nide8_args(&agent, server_id);
-            agent_args.append(&mut jvm_args);
-            jvm_args = agent_args;
-        } else if !offline && account.provider == AccountProvider::Yggdrasil {
-            // authlib-injector first, so the player's own arguments still come last.
-            let agent = yggdrasil::ensure_agent(&http, &self.paths).await?;
-            let metadata = match account.server.as_deref() {
-                Some(api) => yggdrasil::metadata(&http, api).await,
-                None => None,
-            };
-            let mut agent_args = yggdrasil::agent_args(&agent, account, metadata.as_deref());
-            agent_args.append(&mut jvm_args);
-            jvm_args = agent_args;
-        }
-        // An offline skin is cosmetic: if its server or the agent can't be
-        // set up, the game still starts with the default skin.
-        let local_skin = if account.provider == AccountProvider::Offline && account.skin_url.is_some() {
-            let prepared = async {
-                let server = crate::core::auth::local_skin::SkinServer::start(&self.paths, account)?;
-                let agent = yggdrasil::ensure_agent(&http, &self.paths).await?;
-                AppResult::Ok((server, agent))
-            }
-            .await;
-            match prepared {
-                Ok((server, agent)) => {
-                    jvm_args.insert(0, format!("-javaagent:{}={}", agent.display(), server.url));
-                    jvm_args.insert(1, "-Dauthlibinjector.noShowServerName=true".into());
-                    Some(server)
-                }
-                Err(error) => {
-                    tracing::warn!(error = %error, "offline skin unavailable; launching with the default skin");
-                    None
-                }
-            }
-        } else {
-            None
-        };
+        let jvm_args = launch::split_args(&launch_config.jvm_args)?;
         let options = launch::LaunchOptions {
             arch: arch.to_string(),
             window: launch_config.window_width.zip(launch_config.window_height),
             jvm_args,
             game_args: launch::split_args(&launch_config.game_args)?,
         };
-        let client_id = if account.provider == AccountProvider::Microsoft {
-            settings.effective_client_id()
-        } else {
-            String::new()
-        };
+        let client_id = settings.effective_client_id();
         let total_mb = platform::total_memory_mb();
         let mod_count = instance_mod_count(&self.paths, &instance.id);
         let memory_mb = resolve_memory_mb(
@@ -614,7 +559,6 @@ impl AppServices {
         let id = instance_id.to_string();
         let id_for_hook = id.clone();
         tokio::spawn(async move {
-            let _local_skin = local_skin;
             let status = child.wait().await;
             let code = status.ok().and_then(|status| status.code());
             // The child has exited, but the readers may still be draining

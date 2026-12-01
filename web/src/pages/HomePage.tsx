@@ -785,8 +785,7 @@ function NewWorlds() {
   );
 }
 
-/** The first step: a Microsoft account that owns the game. Offline
-    accounts open after it, on the Accounts page. */
+/** The first step: a Microsoft account that owns Minecraft: Java Edition. */
 function FirstSignIn({ onMore }: { onMore: () => void }) {
   const s = usePick((s) => ({ ready: s.loginConfigured, busy: s.authBusy || s.auth !== null, startLogin: s.startLogin, openSettings: s.openSettings }));
   return (
@@ -795,7 +794,7 @@ function FirstSignIn({ onMore }: { onMore: () => void }) {
         {s.ready ? t("用微软账号登录", "Sign in with Microsoft") : t("配置微软登录", "Set up Microsoft sign-in")}
       </Button>
       <button type="button" className="link first-sign-in-more" onClick={onMore}>
-        {t("其他登录方式 →", "Other ways to sign in →")}
+        {t("前往账号页 →", "Open Accounts →")}
       </button>
     </span>
   );
@@ -809,7 +808,7 @@ function Welcome({ hasInstances }: { hasInstances: boolean }) {
   const steps = [
     {
       title: t("登录微软账号", "Sign in with Microsoft"),
-      text: t("需先登录正版账号才可添加离线账号", "Required before adding offline accounts"),
+      text: t("需验证已拥有 Minecraft Java 版的微软账号", "Requires a Microsoft account that owns Minecraft: Java Edition"),
       done: account !== null,
       action: <FirstSignIn onMore={() => s.setPage("accounts")} />,
     },

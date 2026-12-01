@@ -6,41 +6,20 @@ use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 use super::{AppServices, LoginMode, LoginStartData, SESSION_MARGIN, UiEvent, lock};
-use crate::core::accounts::{Account, AccountProvider};
-use crate::core::auth::{MinecraftSession, microsoft, offline, yggdrasil};
+use crate::core::accounts::Account;
+use crate::core::auth::{MinecraftSession, microsoft};
 use crate::core::error::{AppError, AppResult};
 use crate::core::keychain;
 use crate::core::settings::Settings;
 
 impl AppServices {
-    pub fn add_offline_account(&self, username: &str) -> AppResult<(Account, Settings)> {
-        self.ensure_storage_idle()?;
-        if !self.accounts.has_owner() {
-            return Err(crate::core::accounts::owner_required());
-        }
-        let account = offline::create_account(username)?;
-        self.accounts.upsert(account.clone())?;
-        let settings = self.settings.update(|settings| {
-            settings.active_account_id = Some(account.id.clone());
-        })?;
-        Ok((account, settings))
-    }
-
     pub fn remove_account(&self, id: &str) -> AppResult<(Vec<Account>, Settings)> {
         self.ensure_storage_idle()?;
         if let Some(account) = self.accounts.remove(id)? {
-            // Third-party tokens are signed out on their server too.
-            if account.provider == AccountProvider::Yggdrasil {
-                let tokens = keychain::load_refresh_token(&account.id).ok().flatten().and_then(|t| serde_json::from_str::<yggdrasil::Tokens>(&t).ok());
-                if let (Some(tokens), Some(api), Ok(http)) = (tokens, account.server.clone(), self.http()) {
-                    self.spawn_task(async move { yggdrasil::invalidate(&http, &api, &tokens).await });
-                }
-            }
             lock(&self.sessions).remove(&account.id);
-            if account.provider != AccountProvider::Offline
-                && let Err(err) = keychain::delete_refresh_token(&account.id) {
-                    tracing::warn!(account = %account.id, error = %err, "failed to delete refresh token");
-                }
+            if let Err(err) = keychain::delete_refresh_token(&account.id) {
+                tracing::warn!(account = %account.id, error = %err, "failed to delete refresh token");
+            }
         }
         let remaining = self.accounts.list();
         let settings = self.settings.update(|settings| {
@@ -51,40 +30,9 @@ impl AppServices {
         Ok((remaining, settings))
     }
 
-    /// Signs in to a third-party Yggdrasil server. Returns the characters to
-    /// pick from when the login has several and none was chosen.
-    pub async fn login_yggdrasil(
-        &self,
-        address: &str,
-        username: &str,
-        password: &str,
-        profile: Option<&str>,
-    ) -> AppResult<Option<Vec<yggdrasil::GameProfile>>> {
-        self.ensure_storage_idle()?;
-        if !self.accounts.has_owner() {
-            return Err(crate::core::accounts::owner_required());
-        }
-        let http = self.http()?;
-        let server = yggdrasil::resolve(&http, address).await?;
-        match yggdrasil::login(&http, &server, username, password, profile).await? {
-            yggdrasil::Login::Choose(profiles) => Ok(Some(profiles)),
-            yggdrasil::Login::Done(account, tokens) => {
-                keychain::save_refresh_token(&account.id, &serde_json::to_string(&tokens)?)?;
-                let id = account.id.clone();
-                self.accounts.upsert(*account)?;
-                self.settings.update(|settings| settings.active_account_id = Some(id))?;
-                self.send(UiEvent::AccountsChanged(self.accounts.list()));
-                Ok(None)
-            }
-        }
-    }
-
-    /// Capes a Microsoft account owns (empty for other accounts).
+    /// Capes a Microsoft account owns.
     pub async fn account_capes(&self, id: &str) -> AppResult<Vec<microsoft::Cape>> {
         let account = self.accounts.get(id).ok_or_else(|| AppError::new("account", crate::core::i18n::pick("账号不存在。", "The account doesn't exist.")))?;
-        if account.provider != AccountProvider::Microsoft {
-            return Ok(Vec::new());
-        }
         let session = self.session_for_account(&account).await?;
         Ok(microsoft::appearance(&self.http()?, &session.access_token).await?.2)
     }
@@ -103,31 +51,13 @@ impl AppServices {
         let http = self.http()?;
         let session = self.session_for_account(&account).await?;
         let mut updated = self.accounts.get(id).unwrap_or(account);
-        match updated.provider {
-            AccountProvider::Microsoft => {
-                match png {
-                    Some(png) => microsoft::upload_skin(&http, &session.access_token, png, slim).await?,
-                    None => microsoft::reset_skin(&http, &session.access_token).await?,
-                }
-                let (url, slim, _) = microsoft::appearance(&http, &session.access_token).await?;
-                updated.skin_url = url;
-                updated.skin_slim = slim;
-            }
-            AccountProvider::Yggdrasil => {
-                let tokens: yggdrasil::Tokens = keychain::load_refresh_token(&updated.id)?
-                    .and_then(|text| serde_json::from_str(&text).ok())
-                    .ok_or_else(|| AppError::new("auth_expired", crate::core::i18n::pick("登录已过期，请重新登录。", "Sign-in expired; sign in again.")))?;
-                yggdrasil::change_skin(&http, &updated, &tokens, png.map(|png| (png, slim))).await?;
-                if let Some(api) = updated.server.clone() {
-                    let (url, slim) = yggdrasil::skin(&http, &api, &updated.uuid).await.unwrap_or((None, slim));
-                    updated.skin_url = url;
-                    updated.skin_slim = slim;
-                }
-            }
-            AccountProvider::Offline => {
-                crate::core::auth::local_skin::save(&self.paths, &mut updated, png, slim)?;
-            }
+        match png {
+            Some(png) => microsoft::upload_skin(&http, &session.access_token, png, slim).await?,
+            None => microsoft::reset_skin(&http, &session.access_token).await?,
         }
+        let (url, slim, _) = microsoft::appearance(&http, &session.access_token).await?;
+        updated.skin_url = url;
+        updated.skin_slim = slim;
         self.accounts.upsert(updated)?;
         self.send(UiEvent::AccountsChanged(self.accounts.list()));
         Ok(())
@@ -135,9 +65,6 @@ impl AppServices {
 
     pub async fn set_cape(&self, id: &str, cape: Option<&str>) -> AppResult<()> {
         let account = self.accounts.get(id).ok_or_else(|| AppError::new("account", crate::core::i18n::pick("账号不存在。", "The account doesn't exist.")))?;
-        if account.provider != AccountProvider::Microsoft {
-            return Err(AppError::new("cape", crate::core::i18n::pick("只有微软账号有披风。", "Only Microsoft accounts have capes.")));
-        }
         let session = self.session_for_account(&account).await?;
         microsoft::set_cape(&self.http()?, &session.access_token, cape).await
     }
@@ -240,41 +167,26 @@ impl AppServices {
     }
 
     pub(super) async fn session_for_account(&self, account: &Account) -> AppResult<MinecraftSession> {
-        match account.provider {
-            AccountProvider::Offline => Ok(offline::session(account)),
-            AccountProvider::Yggdrasil => {
-                let tokens: yggdrasil::Tokens = keychain::load_refresh_token(&account.id)?
-                    .and_then(|text| serde_json::from_str(&text).ok())
-                    .ok_or_else(|| AppError::new("auth_expired", crate::core::i18n::pick("登录已过期，请在账号页重新登录。", "Sign-in expired; sign in again on the Accounts page.")))?;
-                let (session, fresh) = yggdrasil::session(&self.http()?, account, &tokens).await?;
-                if let Some(fresh) = fresh {
-                    keychain::save_refresh_token(&account.id, &serde_json::to_string(&fresh)?)?;
-                }
-                Ok(session)
-            }
-            AccountProvider::Microsoft => {
-                let settings = self.settings.get();
-                let client_id =
-                    microsoft::validate_client_id(&settings.effective_client_id())?.to_string();
-                let refresh_token =
-                    keychain::load_refresh_token(&account.id)?.ok_or_else(|| {
-                        AppError::new("auth_expired", crate::core::i18n::pick("登录已过期，请重新登录微软账号。", "Sign-in expired; sign in to your Microsoft account again."))
-                    })?;
-                if let Some(session) = self.cached_session(&account.id) {
-                    return Ok(session);
-                }
-                let http = self.http()?;
-                let (updated, session, rotated, lifetime) =
-                    microsoft::refresh_login(&http, &client_id, &refresh_token).await?;
-                if let Some(rotated) = rotated {
-                    keychain::save_refresh_token(&account.id, &rotated)?;
-                }
-                self.remember_session(&account.id, &session, lifetime);
-                self.accounts.upsert(updated)?;
-                self.send(UiEvent::AccountsChanged(self.accounts.list()));
-                Ok(session)
-            }
+        let settings = self.settings.get();
+        let client_id =
+            microsoft::validate_client_id(&settings.effective_client_id())?.to_string();
+        let refresh_token =
+            keychain::load_refresh_token(&account.id)?.ok_or_else(|| {
+                AppError::new("auth_expired", crate::core::i18n::pick("登录已过期，请重新登录微软账号。", "Sign-in expired; sign in to your Microsoft account again."))
+            })?;
+        if let Some(session) = self.cached_session(&account.id) {
+            return Ok(session);
         }
+        let http = self.http()?;
+        let (updated, session, rotated, lifetime) =
+            microsoft::refresh_login(&http, &client_id, &refresh_token).await?;
+        if let Some(rotated) = rotated {
+            keychain::save_refresh_token(&account.id, &rotated)?;
+        }
+        self.remember_session(&account.id, &session, lifetime);
+        self.accounts.upsert(updated)?;
+        self.send(UiEvent::AccountsChanged(self.accounts.list()));
+        Ok(session)
     }
 
     /// The remembered session of a Microsoft account, while more than
@@ -355,9 +267,9 @@ impl AppServices {
 pub(super) fn offer_offline(account: &Account, err: AppError) -> AppError {
     let passing = matches!(
         err.code(),
-        "network" | "auth" | "auth_slow_down" | "xbox" | "minecraft_auth" | "minecraft_profile" | "yggdrasil"
+        "network" | "auth" | "auth_slow_down" | "xbox" | "minecraft_auth" | "minecraft_profile"
     );
-    if account.provider == AccountProvider::Offline || !passing {
+    if !account.owns_game() || !passing {
         return err;
     }
     let reason = match err.detail_text() {
